@@ -31,7 +31,7 @@ public class Kachow : Script
     {
         ScriptSettings ini = ScriptSettings.Load(Path.Combine(BaseDirectory, "Kachow.ini"));
         spawnKey  = ini.GetValue("Keys", "SpawnKey", Keys.F6);
-        liveryKey = ini.GetValue("Keys", "NextLiveryKey", Keys.F5);
+        liveryKey = ini.GetValue("Keys", "NextLiveryKey", Keys.F11);
         boostKey  = ini.GetValue("Keys", "BoostKey", Keys.X);
 
         foreach (string m in ini.GetValue("Car", "Models", "hotring,sabregt2,banshee2").Split(','))
