@@ -1,6 +1,8 @@
-"""Generate original 8-bit style sound effects for Trevor (square-wave chiptune blips).
+"""Generate original 8-bit style sound effects for the mods (square-wave chiptune blips).
 
-Usage: python tools/make_sounds.py   -> writes .wav files into scripts/SillyCast/TrevorSounds/
+Usage: python tools/make_sounds.py
+  -> mods/TrevorMarioVoice/scripts/TrevorMarioVoice/Sounds/*.wav
+  -> mods/Kachow/scripts/Kachow/Sounds/*.wav
 """
 import math
 import os
@@ -9,7 +11,9 @@ import struct
 import wave
 
 RATE = 22050
-OUT = os.path.join(os.path.dirname(__file__), "..", "scripts", "SillyCast", "TrevorSounds")
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "mods")
+TREVOR_OUT = os.path.join(ROOT, "TrevorMarioVoice", "scripts", "TrevorMarioVoice", "Sounds")
+KACHOW_OUT = os.path.join(ROOT, "Kachow", "scripts", "Kachow", "Sounds")
 
 
 def square(freq, t, duty=0.5):
@@ -33,7 +37,7 @@ def tone(f_start, f_end, dur, duty=0.5, vol=0.35, vibrato=0.0):
 def notes(seq, dur, duty=0.5):
     out = []
     for f in seq:
-        out += tone(f, f, dur, duty)
+        out += [0.0] * int(RATE * dur) if f == 0 else tone(f, f, dur, duty)
     return out
 
 
@@ -42,7 +46,12 @@ def noise(dur, vol=0.3):
     return [random.uniform(-1, 1) * vol * (1 - i / n) for i in range(n)]
 
 
-SOUNDS = {
+def mix(*layers):
+    n = max(len(l) for l in layers)
+    return [sum(l[i] for l in layers if i < len(l)) / len(layers) * 1.6 for i in range(n)]
+
+
+TREVOR = {
     "boing": tone(180, 900, 0.28, duty=0.25),
     "bling": notes([1320, 1760, 2093], 0.07, duty=0.25),
     "warp": tone(700, 90, 0.6, duty=0.5, vibrato=0.15),
@@ -54,8 +63,16 @@ SOUNDS = {
 }
 
 
-def write(name, samples):
-    path = os.path.join(OUT, name + ".wav")
+KACHOW = {
+    "kachow_zap": noise(0.05, 0.4) + tone(2400, 600, 0.35, duty=0.125, vibrato=0.2),
+    "zoom": tone(220, 520, 0.45, duty=0.5, vibrato=0.03) + tone(520, 160, 0.5, duty=0.5, vibrato=0.03),
+    "honk": mix(notes([440, 0, 440], 0.12), notes([554, 0, 554], 0.12)),
+    "sparkle": notes([1568, 2093, 2637, 3136, 2637, 3136], 0.05, duty=0.125),
+}
+
+
+def write(out, name, samples):
+    path = os.path.join(out, name + ".wav")
     with wave.open(path, "wb") as w:
         w.setnchannels(1)
         w.setsampwidth(2)
@@ -66,6 +83,7 @@ def write(name, samples):
 
 if __name__ == "__main__":
     random.seed(42)
-    os.makedirs(OUT, exist_ok=True)
-    for name, samples in SOUNDS.items():
-        write(name, samples)
+    for out, sounds in ((TREVOR_OUT, TREVOR), (KACHOW_OUT, KACHOW)):
+        os.makedirs(out, exist_ok=True)
+        for name, samples in sounds.items():
+            write(out, name, samples)
