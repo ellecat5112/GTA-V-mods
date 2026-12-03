@@ -1,8 +1,8 @@
 """Generate original 8-bit style sound effects for the mods (square-wave chiptune blips).
 
 Usage: python tools/make_sounds.py
-  -> mods/TrevorMarioVoice/scripts/TrevorMarioVoice/Sounds/*.wav
-  -> mods/Kachow/scripts/Kachow/Sounds/*.wav
+  -> release/SillyTrainer/SillyTrainer/Trevor/Sounds/*.wav
+  -> release/SillyTrainer/SillyTrainer/Kachow/Sounds/*.wav
 """
 import math
 import os
@@ -11,9 +11,9 @@ import struct
 import wave
 
 RATE = 22050
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "mods")
-TREVOR_OUT = os.path.join(ROOT, "TrevorMarioVoice", "scripts", "TrevorMarioVoice", "Sounds")
-KACHOW_OUT = os.path.join(ROOT, "Kachow", "scripts", "Kachow", "Sounds")
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "release", "SillyTrainer", "SillyTrainer")
+TREVOR_OUT = os.path.join(ROOT, "Trevor", "Sounds")
+KACHOW_OUT = os.path.join(ROOT, "Kachow", "Sounds")
 
 
 def square(freq, t, duty=0.5):

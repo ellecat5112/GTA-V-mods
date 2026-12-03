@@ -1,40 +1,45 @@
-# Silly GTA V single-player mods
+# Silly Trainer: GTA V single-player joke mods
 
-Four separate joke mods for GTA V story mode, built as **`.asi` plugins**. Drag them into your game folder and they load. Each one has its own files and its own on/off key, so you can install any of them without the others.
+One drag-and-drop **`.asi` trainer** with an in-game menu on **F6**. Every mod lives inside it as a separate module with its own submenu.
 
-| Mod | What it does | Key |
-|---|---|---|
-| [TrevorMarioVoice](mods/TrevorMarioVoice) | Trevor's voice lines are cut off and replaced with 8-bit sound effects | F7 |
-| [FranklinMouseEars](mods/FranklinMouseEars) | Franklin wears round "mouse ears" | F8 |
-| [OgreMichael](mods/OgreMichael) | Michael becomes an ogre who crashes cutscenes | F9 |
-| [Kachow](mods/Kachow) | Spawns a red #95 stock car with a sound horn and speed boost (F11 cycles liveries) | F6 |
+| Module | What it does |
+|---|---|
+| Franklin: Mouse Ears | Franklin wears round "mouse ears". Their position can be adjusted live in the menu. |
+| Kachow Race Car | Spawns a red #95 stock car with a sound-effect horn and a speed boost (hold X, F11 = next livery) |
+| Michael: Ogre | Michael becomes an ogre who crashes cutscenes |
+| Trevor: 8-Bit Voice | Trevor's voice lines are cut off and replaced with 8-bit sound effects |
 
-> Single-player only. Never use script mods in GTA Online.
+> Single-player only. Never use mods in GTA Online.
 
-## Install (drag and drop)
+## Install
 
-1. **Once:** install [Script Hook V](http://www.dev-c.com/gtav/scripthookv/). Copy `ScriptHookV.dll` and `dinput8.dll` (the ASI loader) from its `bin` folder into your GTA V folder, the one with `GTA5.exe`. If you already use other `.asi` mods, you have this already. ScriptHookVDotNet is **not** needed.
-2. Download **`dist/SillyGTAMods.zip`** and open it. There's one folder per mod.
-3. Open the folder for the mod you want and drag **everything inside it** into your GTA V folder. For example, for Kachow:
-   ```
-   Grand Theft Auto V\Kachow.asi
-   Grand Theft Auto V\Kachow.ini
-   Grand Theft Auto V\Kachow\Sounds\*.wav
-   ```
-4. Start story mode.
+1. **Once:** install [Script Hook V](http://www.dev-c.com/gtav/scripthookv/). Copy `ScriptHookV.dll` and `dinput8.dll` into your GTA V folder, the one with `GTA5.exe`.
+2. Download **`dist/SillyTrainer.zip`** and drag everything in it into your GTA V folder (`SillyTrainer.asi`, `SillyTrainer.ini` and the `SillyTrainer` folder).
+3. Start story mode and press **F6**.
 
-**To remove a mod**, delete its `.asi`, its `.ini` and its folder.
+**Controls:** arrow keys or NumPad to move and change values · Enter / NumPad5 to select · Backspace / NumPad0 to go back. Settings save to `SillyTrainer.ini` whenever you close the menu.
 
-Settings are in each mod's `.ini` (open it with Notepad) and are read when the game starts. If a mod doesn't load, check for a `<ModName>.log` file in the game folder and `ScriptHookV.log`. After a GTA update, the mods only work again once Script Hook V has been updated for that game version.
+If you installed the older separate `.asi` mods, delete them (`TrevorMarioVoice`, `FranklinMouseEars`, `OgreMichael`, `Kachow` `.asi`/`.ini` files and folders) so nothing runs twice.
 
 ## About the stand-ins
 
-Mario sounds, Mickey ears, Shrek and Lightning McQueen belong to Nintendo, Disney, DreamWorks and Pixar, so they aren't included. Each mod uses an original or in-game stand-in, and its README explains how to point it at your own sound clips or add-on models.
+Mario sounds, Mickey ears, Shrek and Lightning McQueen belong to Nintendo, Disney, DreamWorks and Pixar, so they aren't included. Each module uses an original or in-game stand-in and can be pointed at your own `.wav` clips or add-on models from the menu or the `.ini` (see `release/SillyTrainer/SillyTrainer-README.txt`).
 
-## Building from source
+## Repo layout
 
-The mods are C++ against ScriptHookV's exported API (`src/`). There's no SDK download: `src/common/shv.h` binds to `ScriptHookV.dll` at load time.
+```
+src/main.cpp            trainer entry point: builds the F6 menu from every module
+src/common/             ScriptHookV bridge, generated natives, helpers, menu, module base
+src/modules/*.cpp       one file per mod
+release/SillyTrainer/   exactly what goes in the GTA V folder (.asi, .ini, sounds)
+dist/SillyTrainer.zip   the download
+tools/                  build.sh, gen_natives.py, make_sounds.py
+```
 
-* `tools/build.sh` compiles every `.asi` with MinGW-w64 (`apt install g++-mingw-w64-x86-64-posix`) and rebuilds the zip.
+Adding a mod means adding one file to `src/modules/`. See [CLAUDE.md](CLAUDE.md) for the recipe.
+
+## Building
+
+* `tools/build.sh` compiles `SillyTrainer.asi` with MinGW-w64 (`apt install g++-mingw-w64-x86-64-posix`) and rebuilds the zip.
 * `python3 -I tools/gen_natives.py natives.json` regenerates `src/common/natives.h` from [alloc8or/gta5-nativedb-data](https://github.com/alloc8or/gta5-nativedb-data).
 * `python3 tools/make_sounds.py` regenerates the original 8-bit sounds.

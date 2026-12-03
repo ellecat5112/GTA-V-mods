@@ -270,6 +270,77 @@ inline bool isPlayerModel(int ped, const char* model) { return GET_ENTITY_MODEL(
 
 inline const char* onOff(bool on) { return on ? "~g~ON" : "~r~OFF"; }
 
+// ------------------------------------------------------------------ saved settings
+
+// bindX() reads a value from the .ini now and remembers it, so saveSettings() can write
+// back whatever the menu changed.
+struct SettingBinding
+{
+    std::string section, key;
+    char type; // b, i, f, s
+    void* ptr;
+};
+
+inline std::vector<SettingBinding>& settingBindings()
+{
+    static std::vector<SettingBinding> v;
+    return v;
+}
+
+inline void bindBool(const char* sec, const char* key, bool* p, bool def)
+{
+    *p = iniBool(sec, key, def);
+    settingBindings().push_back({ sec, key, 'b', p });
+}
+
+inline void bindInt(const char* sec, const char* key, int* p, int def)
+{
+    *p = iniInt(sec, key, def);
+    settingBindings().push_back({ sec, key, 'i', p });
+}
+
+inline void bindFloat(const char* sec, const char* key, float* p, float def)
+{
+    *p = iniFloat(sec, key, def);
+    settingBindings().push_back({ sec, key, 'f', p });
+}
+
+inline void bindString(const char* sec, const char* key, std::string* p, const char* def)
+{
+    *p = iniString(sec, key, def);
+    settingBindings().push_back({ sec, key, 's', p });
+}
+
+inline void saveSettings()
+{
+    for (const SettingBinding& b : settingBindings())
+    {
+        char buf[64];
+        std::string v;
+        switch (b.type)
+        {
+        case 'b': v = *(bool*)b.ptr ? "true" : "false"; break;
+        case 'i': v = std::to_string(*(int*)b.ptr); break;
+        case 'f': std::snprintf(buf, sizeof(buf), "%g", *(float*)b.ptr); v = buf; break;
+        default:  v = *(std::string*)b.ptr; break;
+        }
+        WritePrivateProfileStringA(b.section.c_str(), b.key.c_str(), v.c_str(), g_mod.ini.c_str());
+    }
+}
+
+// Opens GTA's on-screen keyboard. Returns false if cancelled.
+inline bool keyboardInput(std::string& value, int maxLen)
+{
+    DISPLAY_ONSCREEN_KEYBOARD(0, "FMMC_KEY_TIP8", "", value.c_str(), "", "", "", maxLen);
+    int status;
+    while ((status = UPDATE_ONSCREEN_KEYBOARD()) == 0) shv::scriptWait(0);
+    if (status != 1) return false;
+    const char* result = GET_ONSCREEN_KEYBOARD_RESULT();
+    if (!result) return false;
+    value = trim(result);
+    return true;
+}
+
 // ------------------------------------------------------------------ entry point
 
 // Each mod defines ScriptMain() and calls SHV_MOD(name, ScriptMain) once.

@@ -79,3 +79,17 @@ inline void SET_VEHICLE_NEON_ENABLED(int vehicle, int index, BOOL toggle) { retu
 inline void SET_VEHICLE_NEON_COLOUR(int vehicle, int r, int g, int b) { return invoke<void>(0x8E0A582209A62695ULL, vehicle, r, g, b); }
 inline int GET_VEHICLE_LIVERY_COUNT(int vehicle) { return invoke<int>(0x87B63E25A529D526ULL, vehicle); }
 inline void SET_VEHICLE_LIVERY(int vehicle, int livery) { return invoke<void>(0x60BF608F1B8CD1B6ULL, vehicle, livery); }
+inline void DRAW_RECT(float x, float y, float width, float height, int r, int g, int b, int a, BOOL p8) { return invoke<void>(0x3A618A217E5154F0ULL, x, y, width, height, r, g, b, a, p8); }
+inline void SET_TEXT_FONT(int fontType) { return invoke<void>(0x66E0276CC5F6B9DAULL, fontType); }
+inline void SET_TEXT_SCALE(float scale, float size) { return invoke<void>(0x07C837F9A01C34C9ULL, scale, size); }
+inline void SET_TEXT_COLOUR(int red, int green, int blue, int alpha) { return invoke<void>(0xBE6B23FFA53FB442ULL, red, green, blue, alpha); }
+inline void SET_TEXT_JUSTIFICATION(int justifyType) { return invoke<void>(0x4E096588B13FFECAULL, justifyType); }
+inline void SET_TEXT_WRAP(float start, float end) { return invoke<void>(0x63145D9C883A1A70ULL, start, end); }
+inline void SET_TEXT_DROP_SHADOW() { return invoke<void>(0x1CA3E9EAC9D93E5EULL); }
+inline void SET_TEXT_OUTLINE() { return invoke<void>(0x2513DFB0FB8400FEULL); }
+inline void BEGIN_TEXT_COMMAND_DISPLAY_TEXT(const char* text) { return invoke<void>(0x25FBB336DF1804CBULL, text); }
+inline void END_TEXT_COMMAND_DISPLAY_TEXT(float x, float y, int p2) { return invoke<void>(0xCD015E5BB0D96A57ULL, x, y, p2); }
+inline void PLAY_SOUND_FRONTEND(int soundId, const char* audioName, const char* audioRef, BOOL p3) { return invoke<void>(0x67C540AA08E4A6F5ULL, soundId, audioName, audioRef, p3); }
+inline void DISPLAY_ONSCREEN_KEYBOARD(int p0, const char* windowTitle, const char* p2, const char* defaultText, const char* defaultConcat1, const char* defaultConcat2, const char* defaultConcat3, int maxInputLength) { return invoke<void>(0x00DC833F2568DBF6ULL, p0, windowTitle, p2, defaultText, defaultConcat1, defaultConcat2, defaultConcat3, maxInputLength); }
+inline int UPDATE_ONSCREEN_KEYBOARD() { return invoke<int>(0x0CF2B696BBF945AEULL); }
+inline const char* GET_ONSCREEN_KEYBOARD_RESULT() { return invoke<const char*>(0x8362B09B91893647ULL); }
