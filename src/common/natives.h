@@ -61,6 +61,7 @@ inline BOOL IS_PED_IN_VEHICLE(int ped, int vehicle, BOOL atGetIn) { return invok
 inline int GET_PED_IN_VEHICLE_SEAT(int vehicle, int seatIndex, BOOL p2) { return invoke<int>(0xBB40DD2270B65366ULL, vehicle, seatIndex, p2); }
 inline void DISABLE_CONTROL_ACTION(int control, int action, BOOL disableRelatedActions) { return invoke<void>(0xFE99B66D079CF6BCULL, control, action, disableRelatedActions); }
 inline BOOL IS_DISABLED_CONTROL_JUST_PRESSED(int control, int action) { return invoke<BOOL>(0x91AEF906BCA88877ULL, control, action); }
+inline BOOL IS_DISABLED_CONTROL_PRESSED(int control, int action) { return invoke<BOOL>(0xE2587F8CBBD87B1DULL, control, action); }
 inline BOOL IS_VEHICLE_ON_ALL_WHEELS(int vehicle) { return invoke<BOOL>(0xB104CD1BABF302E2ULL, vehicle); }
 inline void APPLY_FORCE_TO_ENTITY(int entity, int forceFlags, float x, float y, float z, float offX, float offY, float offZ, int boneIndex, BOOL isDirectionRel, BOOL ignoreUpVec, BOOL isForceRel, BOOL p12, BOOL p13) { return invoke<void>(0xC5F68BE9613E2D18ULL, entity, forceFlags, x, y, z, offX, offY, offZ, boneIndex, isDirectionRel, ignoreUpVec, isForceRel, p12, p13); }
 inline void MODIFY_VEHICLE_TOP_SPEED(int vehicle, float value) { return invoke<void>(0x93A3996368C94158ULL, vehicle, value); }

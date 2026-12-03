@@ -34,9 +34,8 @@ class OgreMichael : public Module
 
     bool on = true, swapPlayer = true, restoreOnMission = true, cutsceneCrasher = true, photobomb = true;
     bool loadFailed = false;
-    std::string ogreModelName, toggleKeyName;
+    std::string ogreModelName;
     Hash ogreModel = 0;
-    int toggleKey = 0;
     bool michaelIsOgre = false;
     int cutsceneOgre = 0, cutsceneMichael = 0, nextMichaelSearch = 0;
 
@@ -206,8 +205,6 @@ public:
         bindBool("Michael", "RestoreDuringMissions", &restoreOnMission, true);
         bindBool("Michael", "CutsceneCrasher", &cutsceneCrasher, true);
         bindBool("Michael", "PhotobombOtherCutscenes", &photobomb, true);
-        bindString("Michael", "ToggleKey", &toggleKeyName, "");
-        toggleKey = parseKey(toggleKeyName);
         ogreModel = joaat(ogreModelName.c_str());
     }
 
@@ -228,7 +225,6 @@ public:
 
     void tick() override
     {
-        if (keyJustPressed(toggleKey)) { setEnabled(!on); notify(std::string("Ogre Michael ") + onOff(on)); }
         if (!on) return;
         int me = PLAYER_PED_ID();
         if (!exists(me)) return;

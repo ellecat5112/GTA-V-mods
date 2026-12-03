@@ -32,7 +32,9 @@ This repo is a single GTA V story-mode trainer, `SillyTrainer.asi` (C++, Script 
 
 * Menu changes that affect something already spawned should apply live. Pass a callback (see Kachow's `restyle()` and Franklin's `refresh()`).
 * Settings saved with `bind*()` are written back to the `.ini` when the menu closes.
-* Hotkeys are optional and blank by default. Avoid F5 (the user has another mod on it) and F6 (the menu).
+* **No per-mod hotkeys.** Every feature is reached through the F6 menu (user's request). In-vehicle or on-foot actions should use a game control (e.g. Kachow's boost uses the duck control) rather than a keyboard key. Never use F5: the user has another mod on it.
+* Input: `main.cpp` calls `updateInput()` once per frame; `keyJustPressed`/`keyHeld` merge ScriptHookV's keyboard handler with `GetAsyncKeyState` polling. Any loop that waits frames must use `waitFrame()`, not `shv::scriptWait`.
+* Old standalone copies of mods ignore the menu. If a module replaces an older standalone mod, add its file names to `warnAboutOldCopies()` in `main.cpp`.
 * Entities: create with `bScriptHost = TRUE` and clean them up with `deleteEntity()` when disabled.
 * Player model swaps must save and restore weapons (see `OgreMichael::changePlayerModel`).
 * Third-party characters, sounds and models (Nintendo, Disney, Pixar, DreamWorks...) are never bundled. Ship an original or in-game stand-in, and make the model name or sound folder configurable so the user can supply their own.
@@ -40,4 +42,4 @@ This repo is a single GTA V story-mode trainer, `SillyTrainer.asi` (C++, Script 
 
 ## Testing without the game
 
-There's no GTA here. Smoke-test under Wine (`apt install wine64`; run it with `env -i`, because the session's environment crashes Wine) with a fake `ScriptHookV.dll` that exports the same decorated names (see `src/common/shv.h`) and a host exe that loads the `.asi`, then simulates frames and key presses. Tell the user what was and wasn't verified. In-game behaviour (placement, feel) still needs them to check.
+There's no GTA here. Smoke-test under Wine (`apt install wine64`; run it with `env -i`, because the session's environment crashes Wine) with a fake `ScriptHookV.dll` that exports the same decorated names (see `src/common/shv.h`) and a host exe that loads the `.asi`, then simulates frames and key presses. To check that a toggle actually works, log a native that shows the effect (e.g. `CREATE_OBJECT`, `SET_PLAYER_MODEL`) and count calls before, during and after turning it off. Tell the user what was and wasn't verified. In-game behaviour (placement, feel) still needs them to check.

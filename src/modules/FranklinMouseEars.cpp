@@ -6,9 +6,9 @@ class FranklinMouseEars : public Module
     static const int SKEL_HEAD = 31086;
 
     bool on = true, failed = false;
-    std::string modelsRaw, toggleKeyName;
+    std::string modelsRaw;
     std::vector<std::string> models;
-    int modelChoice = 0, toggleKey = 0;
+    int modelChoice = 0;
     float height = 0.20f, forward = 0.02f, spread = 0.13f;
     float rotX = 0.0f, rotY = 90.0f, rotZ = 0.0f;
     int leftEar = 0, rightEar = 0, ownerPed = 0;
@@ -81,8 +81,6 @@ public:
         bindFloat("Franklin", "EarRotX", &rotX, 0.0f);
         bindFloat("Franklin", "EarRotY", &rotY, 90.0f);
         bindFloat("Franklin", "EarRotZ", &rotZ, 0.0f);
-        bindString("Franklin", "ToggleKey", &toggleKeyName, "");
-        toggleKey = parseKey(toggleKeyName);
 
         models.clear();
         std::string s = modelsRaw + ",";
@@ -112,8 +110,6 @@ public:
 
     void tick() override
     {
-        if (keyJustPressed(toggleKey)) { on = !on; refresh(); notify(std::string("Franklin's mouse ears ") + onOff(on)); }
-
         int me = PLAYER_PED_ID();
         bool want = on && !failed && exists(me) && !IS_PED_DEAD_OR_DYING(me, TRUE) && isPlayerModel(me, "player_one");
         if (!want) { removeEars(); return; }

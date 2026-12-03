@@ -111,14 +111,7 @@ public:
     {
         if (keyJustPressed(openKey)) { if (isOpen()) close(); else open(); }
 
-        if (!isOpen())
-        {
-            // Throw away navigation presses made while the menu was closed.
-            const int nav[] = { VK_UP, VK_DOWN, VK_LEFT, VK_RIGHT, VK_RETURN, VK_BACK,
-                                VK_NUMPAD8, VK_NUMPAD2, VK_NUMPAD4, VK_NUMPAD6, VK_NUMPAD5, VK_NUMPAD0 };
-            for (int k : nav) keyJustPressed(k);
-            return;
-        }
+        if (!isOpen()) return;
 
         disableGameControls();
         handleInput();

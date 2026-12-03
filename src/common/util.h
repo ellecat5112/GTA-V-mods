@@ -171,24 +171,52 @@ inline int iniKey(const char* section, const char* key, const char* def)
     return vk;
 }
 
-inline volatile bool g_keyHeld[256];
-inline volatile bool g_keyPressed[256];
+// Key state comes from two sources, because the game doesn't always pass every key to
+// ScriptHookV's keyboard handler: (1) that handler, (2) polling GetAsyncKeyState while the
+// game window has focus. updateInput() merges them once per frame; keyJustPressed() is then
+// true for exactly one frame per press, for every caller.
+inline volatile bool g_keyHeld[256];     // from the handler
+inline volatile bool g_keyTapped[256];   // handler saw a press since the last frame
+inline bool g_keyDown[256], g_keyWasDown[256];
 
 inline void onKeyboard(DWORD key, WORD, BYTE, BOOL, BOOL, BOOL wasDownBefore, BOOL isUpNow)
 {
     if (key >= 256) return;
-    if (!isUpNow && !wasDownBefore) g_keyPressed[key] = true;
+    if (!isUpNow && !wasDownBefore) g_keyTapped[key] = true;
     g_keyHeld[key] = !isUpNow;
 }
 
-inline bool keyJustPressed(int vk)
+inline bool gameHasFocus()
 {
-    if (vk <= 0 || vk >= 256 || !g_keyPressed[vk]) return false;
-    g_keyPressed[vk] = false;
-    return true;
+    HWND w = GetForegroundWindow();
+    DWORD pid = 0;
+    if (w) GetWindowThreadProcessId(w, &pid);
+    return pid == GetCurrentProcessId();
 }
 
-inline bool keyHeld(int vk) { return vk > 0 && vk < 256 && g_keyHeld[vk]; }
+inline void updateInput()
+{
+    bool focus = gameHasFocus();
+    for (int vk = 1; vk < 256; ++vk)
+    {
+        bool polled = focus && (GetAsyncKeyState(vk) & 0x8000) != 0;
+        bool down = g_keyHeld[vk] || g_keyTapped[vk] || polled;
+        g_keyTapped[vk] = false;
+        g_keyWasDown[vk] = g_keyDown[vk];
+        g_keyDown[vk] = down;
+    }
+}
+
+inline bool keyJustPressed(int vk) { return vk > 0 && vk < 256 && g_keyDown[vk] && !g_keyWasDown[vk]; }
+
+inline bool keyHeld(int vk) { return vk > 0 && vk < 256 && g_keyDown[vk]; }
+
+// Wait one frame and keep the key state current (use this instead of scriptWait in loops).
+inline void waitFrame()
+{
+    shv::scriptWait(0);
+    updateInput();
+}
 
 // ------------------------------------------------------------------ sounds
 
@@ -249,7 +277,7 @@ inline bool requestModel(Hash model, int timeoutMs)
     while (!HAS_MODEL_LOADED(model))
     {
         if (GetTickCount() > until) return false;
-        shv::scriptWait(0);
+        waitFrame();
     }
     return true;
 }
@@ -333,7 +361,7 @@ inline bool keyboardInput(std::string& value, int maxLen)
 {
     DISPLAY_ONSCREEN_KEYBOARD(0, "FMMC_KEY_TIP8", "", value.c_str(), "", "", "", maxLen);
     int status;
-    while ((status = UPDATE_ONSCREEN_KEYBOARD()) == 0) shv::scriptWait(0);
+    while ((status = UPDATE_ONSCREEN_KEYBOARD()) == 0) waitFrame();
     if (status != 1) return false;
     const char* result = GET_ONSCREEN_KEYBOARD_RESULT();
     if (!result) return false;

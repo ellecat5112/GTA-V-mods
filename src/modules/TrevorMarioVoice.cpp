@@ -5,8 +5,6 @@ class TrevorMarioVoice : public Module
 {
     bool on = true, replaceSpeech = true, onJump = true, onHurt = true, onShoot = false;
     int cooldownMs = 400;
-    std::string toggleKeyName;
-    int toggleKey = 0;
     SoundBank sounds;
     int nextSoundTime = 0, lastHealth = -1;
     bool wasJumping = false;
@@ -38,14 +36,12 @@ public:
         bindBool("Trevor", "SoundOnHurt", &onHurt, true);
         bindBool("Trevor", "SoundOnShoot", &onShoot, false);
         bindInt("Trevor", "CooldownMs", &cooldownMs, 400);
-        bindString("Trevor", "ToggleKey", &toggleKeyName, "");
-        toggleKey = parseKey(toggleKeyName);
         reloadSounds();
     }
 
     void buildMenu(Menu& m) override
     {
-        m.toggle("Enabled", &on);
+        m.toggle("Enabled", &on, [this] { if (!on) SoundBank::stop(); });
         m.toggle("Replace voice lines", &replaceSpeech, {}, "Cut off Trevor's real lines and play a sound instead.");
         m.toggle("Sound on jump", &onJump);
         m.toggle("Sound when hurt", &onHurt);
@@ -60,8 +56,6 @@ public:
 
     void tick() override
     {
-        if (keyJustPressed(toggleKey)) { on = !on; notify(std::string("Trevor's 8-bit voice ") + onOff(on)); }
-
         int me = PLAYER_PED_ID();
         if (!on || sounds.empty() || !exists(me) || !isPlayerModel(me, "player_two"))
         {

@@ -5,7 +5,7 @@ One drag-and-drop **`.asi` trainer** with an in-game menu on **F6**. Every mod l
 | Module | What it does |
 |---|---|
 | Franklin: Mouse Ears | Franklin wears round "mouse ears". Their position can be adjusted live in the menu. |
-| Kachow Race Car | Spawns a red #95 stock car with a sound-effect horn and a speed boost (hold X, F11 = next livery) |
+| Kachow Race Car | Spawns a red #95 stock car with a sound-effect horn and a speed boost (hold X while driving) |
 | Michael: Ogre | Michael becomes an ogre who crashes cutscenes |
 | Trevor: 8-Bit Voice | Trevor's voice lines are cut off and replaced with 8-bit sound effects |
 
@@ -19,7 +19,9 @@ One drag-and-drop **`.asi` trainer** with an in-game menu on **F6**. Every mod l
 
 **Controls:** arrow keys or NumPad to move and change values · Enter / NumPad5 to select · Backspace / NumPad0 to go back. Settings save to `SillyTrainer.ini` whenever you close the menu.
 
-If you installed the older separate `.asi` mods, delete them (`TrevorMarioVoice`, `FranklinMouseEars`, `OgreMichael`, `Kachow` `.asi`/`.ini` files and folders) so nothing runs twice.
+Everything is controlled from the menu. The mods have no hotkeys of their own.
+
+**Upgrading from the older separate mods?** Delete `TrevorMarioVoice`, `FranklinMouseEars`, `OgreMichael` and `Kachow` (`.asi`, `.ini` and folders) and any `scripts\*.cs` from the first version. They keep running on their own and ignore the menu's toggles. The trainer warns you on startup if it finds any.
 
 ## About the stand-ins
 

@@ -5,10 +5,10 @@
 class Kachow : public Module
 {
     static const int INPUT_VEH_HORN = 86;
+    static const int INPUT_VEH_DUCK = 73; // X on keyboard, A on controller, by default
     static const int MOD_LIVERY = 48;
 
-    std::string modelsRaw, plate, spawnKeyName, liveryKeyName, boostKeyName;
-    int spawnKey = 0, liveryKey = 0, boostKey = 0;
+    std::string modelsRaw, plate;
     int primaryColor = 28, secondaryColor = 89, pearlColor = 89, livery = -1;
     bool maxUpgrades = true, neon = true, replaceHorn = true;
     float powerMultiplier = 25.0f, boostForce = 0.6f;
@@ -51,15 +51,6 @@ class Kachow : public Module
     {
         if (GET_NUM_VEHICLE_MODS(v, MOD_LIVERY) > 0) SET_VEHICLE_MOD(v, MOD_LIVERY, index, FALSE);
         else SET_VEHICLE_LIVERY(v, index);
-    }
-
-    void nextLivery()
-    {
-        int count = liveryCount(car);
-        if (count <= 0) { notify("This car has no liveries."); return; }
-        livery = (livery + 1) % count;
-        setLivery(car, livery);
-        notify("Livery ~y~" + std::to_string(livery) + "~s~ of " + std::to_string(count - 1));
     }
 
     void dress(int v)
@@ -128,7 +119,7 @@ class Kachow : public Module
         SET_VEHICLE_HAS_BEEN_OWNED_BY_PLAYER(car, TRUE);
         SET_VEHICLE_ENGINE_ON(car, TRUE, TRUE, FALSE);
 
-        notify("~r~KA-CHOW!~s~ Horn = sounds, hold ~y~" + boostKeyName + "~s~ to boost.");
+        notify("~r~KA-CHOW!~s~ Horn = sounds, hold ~y~X~s~ (duck) to boost.");
         playHorn();
     }
 
@@ -139,13 +130,6 @@ public:
 
     void load() override
     {
-        bindString("Kachow", "SpawnKey", &spawnKeyName, "");
-        bindString("Kachow", "NextLiveryKey", &liveryKeyName, "F11");
-        bindString("Kachow", "BoostKey", &boostKeyName, "X");
-        spawnKey = parseKey(spawnKeyName);
-        liveryKey = parseKey(liveryKeyName);
-        boostKey = parseKey(boostKeyName);
-
         bindString("Kachow", "Models", &modelsRaw, "hotring,sabregt2,banshee2");
         bindInt("Kachow", "PrimaryColor", &primaryColor, 28);
         bindInt("Kachow", "SecondaryColor", &secondaryColor, 89);
@@ -173,7 +157,7 @@ public:
         m.number("Trim colour", &secondaryColor, 0, 160, 1, r, "GTA paint ID. 89 = Race Yellow.");
         m.number("Pearl colour", &pearlColor, 0, 160, 1, r);
         m.number("Engine power", &powerMultiplier, 0.0f, 100.0f, 5.0f, r, "0 = normal. Higher = faster.");
-        m.number("Boost strength", &boostForce, 0.0f, 3.0f, 0.1f, {}, "Hold the boost key (default X) while driving.");
+        m.number("Boost strength", &boostForce, 0.0f, 3.0f, 0.1f, {}, "Hold X (the game's duck button) while driving it.");
         m.toggle("Max upgrades", &maxUpgrades, r, "Applies to the next car you spawn if turned off.");
         Menu& glow = m.submenu("Underglow");
         glow.toggle("Neon on", &neon, r);
@@ -186,17 +170,12 @@ public:
 
     void tick() override
     {
-        if (keyJustPressed(spawnKey)) spawn();
-
         int me = PLAYER_PED_ID();
         if (!exists(me) || !inOurCar(me))
         {
-            keyJustPressed(liveryKey); // ignore presses while not driving it
             wasBoosting = false;
             return;
         }
-
-        if (keyJustPressed(liveryKey)) nextLivery();
 
         MODIFY_VEHICLE_TOP_SPEED(car, powerMultiplier);
 
@@ -206,8 +185,9 @@ public:
             if (IS_DISABLED_CONTROL_JUST_PRESSED(0, INPUT_VEH_HORN)) playHorn();
         }
 
-        // "I am speed." Hold the boost key for a shove forward.
-        bool boosting = keyHeld(boostKey);
+        // "I am speed." Hold the duck button for a shove forward (ducking itself is disabled).
+        DISABLE_CONTROL_ACTION(0, INPUT_VEH_DUCK, TRUE);
+        bool boosting = IS_DISABLED_CONTROL_PRESSED(0, INPUT_VEH_DUCK);
         if (boosting && !wasBoosting) playHorn();
         wasBoosting = boosting;
         if (boosting && IS_VEHICLE_ON_ALL_WHEELS(car))
