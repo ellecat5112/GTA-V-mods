@@ -2,13 +2,13 @@ SILLY TRAINER - GTA V story mode joke-mod menu
 ==============================================
 
 INSTALL (drag and drop)
-1. Once: install Script Hook V (dev-c.com/gtav/scripthookv). Copy ScriptHookV.dll and
-   dinput8.dll into your GTA V folder (the one with GTA5.exe).
-2. Drag everything from this zip into your GTA V folder:
-     SillyTrainer.asi
-     SillyTrainer.ini
-     SillyTrainer\  (folder with sounds)
+1. Once: install Script Hook V (dev-c.com/gtav/scripthookv). Use the build that matches your
+   game (there is a separate one for GTA V Enhanced). Copy ScriptHookV.dll and dinput8.dll
+   into your GTA V folder (the one with GTA5.exe).
+2. Drag SillyTrainer.asi into the same folder. That's it: the sounds are built in, and
+   SillyTrainer.ini (all the settings) is created the first time you play.
 3. Start story mode. F6 = vehicles, F7 = characters and powers.
+Updating: just replace SillyTrainer.asi. Your SillyTrainer.ini settings are kept.
 
 IMPORTANT if you used the older versions: delete TrevorMarioVoice.asi, FranklinMouseEars.asi,
 OgreMichael.asi, Kachow.asi (and their .ini files and folders), plus SillyCast.cs and any of those
@@ -34,7 +34,9 @@ WHAT'S IN IT
   Ninja Arts             anime ninja powers you equip like weapons (see below)
 
 NINJA ARTS (F7 > Ninja Arts: Shinobi Arsenal)
-  Equip one from the menu and it appears in your right hand. While it's out:
+  Every ninja weapon is already in your inventory: open the weapon wheel (Tab), go to the
+  handgun section and scroll through it. A label shows which ninja weapon you're on. You can
+  also equip them from the menu. It appears in your right hand. While it's out:
     Attack (left mouse / RT)       cast the current jutsu
     Reload (R / B)                 next jutsu
     Mouse wheel (weapon next/prev) next ninja weapon
@@ -61,12 +63,29 @@ NINJA ARTS (F7 > Ninja Arts: Shinobi Arsenal)
   "Clean up all jutsu effects" removes walls, trees, fires and clones and unfreezes people.
   If something you're holding sits wrong in your hand, fix it live under "Hand props".
 
+WEAPON WHEEL (F7 > Weapon wheel)
+  GTA V can't add brand-new weapons to the wheel without an add-on weapon pack (custom models
+  and editing the game's files with OpenIV, so not drag and drop). Instead each modded weapon
+  borrows a handgun you probably never use. While the borrowed gun is selected it's hidden,
+  never fires, and the ninja weapon takes over:
+    Kunai = Perico Pistol            Earth Scroll = Marksman Pistol
+    Shuriken = Navy Revolver         Sharingan Ring = Double-Action Revolver
+    Katana = Ceramic Pistol          Rinnegan Ring = Flare Gun
+    Fire Scroll = WM 29 Pistol       Wood Ring = SNS Pistol
+    Water Scroll = SNS Pistol Mk II  Ice Ring = Vintage Pistol
+    Lightning Scroll = Pistol Mk II  Lava Ring = Heavy Revolver
+    Wind Scroll = Heavy Revolver Mk II
+  Your Pistol, Combat Pistol, AP Pistol, Pistol .50, Heavy Pistol, Up-n-Atomizer and Stun Gun
+  are left alone. To use other guns, change Handguns under [WeaponWheel] in SillyTrainer.ini,
+  or turn "Show in weapon wheel" off (that also removes the borrowed guns). Future modded
+  weapons will join the handgun section the same way.
+
 YOUR OWN STUFF
-  Sounds: put .wav files in SillyTrainer\Trevor\Sounds or SillyTrainer\Kachow\Sounds
+  Sounds: make a folder SillyTrainer\Trevor\Sounds (or \Kachow\Sounds, \MysteryMachine\Sounds)
+    next to the .asi and put .wav files in it. They replace the built-in sounds.
   Shrek: install an add-on ped, then type its model name in Michael: Ogre > Ogre model
   McQueen: install an add-on car, then put its spawn name first in Kachow Race Car > Models
   Mystery Machine: install an add-on van, then put its spawn name first in Mystery Machine > Models
-  Horn sounds: SillyTrainer\Kachow\Sounds and SillyTrainer\MysteryMachine\Sounds
   Ears: install an add-on prop and add its name to EarModels in SillyTrainer.ini
   Ninja props: the game has no scroll, shuriken or ring props that look the part, so stand-ins
     are used (a rolled paper, a gold disc, a bracelet). Put add-on prop names first in

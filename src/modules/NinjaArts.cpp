@@ -4,10 +4,12 @@
 //   Elemental scrolls: Fire, Water, Lightning, Wind, Earth (a scroll in your hand, 5 jutsu each)
 //   Kekkei Genkai rings: Sharingan, Rinnegan, Wood, Ice, Lava (a ring/bracelet on your hand, 5 each)
 //
-// While one is equipped: Attack = cast the current jutsu, Reload = next jutsu, mouse wheel
-// (weapon next/prev) = next ninja weapon. Picking a real weapon puts it away.
+// Each one sits in the handgun section of the weapon wheel (see weapon_wheel.h) and can also be
+// equipped from the menu. While one is out: Attack = cast the current jutsu, Reload = next
+// jutsu, mouse wheel (weapon next/prev) = next ninja weapon. Picking a real weapon puts it away.
 // Everything is built from the game's own explosions, fires, bullets, props and physics.
 #include "../common/module.h"
+#include "../common/weapon_wheel.h"
 #include <functional>
 
 namespace
@@ -79,6 +81,7 @@ class NinjaArts : public Module
         Held held;
         std::vector<Jutsu> jutsu;
         int current = 0;
+        int wheelIndex = -1;
     };
 
     struct Pose { float x, y, z, rx, ry, rz; };
@@ -96,7 +99,7 @@ class NinjaArts : public Module
 
     // state
     float chakra = 100;
-    DWORD lastTick = 0, readyAt = 0;
+    DWORD lastTick = 0, readyAt = 0, equipGraceUntil = 0;
     bool loggedNoWorld = false, proofsOn = false;
     int proofPed = 0;
 
@@ -972,7 +975,12 @@ class NinjaArts : public Module
         if (IS_PED_IN_ANY_VEHICLE(p, FALSE)) { notify("Ninja Arts: get out of the vehicle first."); return; }
         bool first = equipped < 0;
         equipped = index;
-        SET_CURRENT_PED_WEAPON(p, joaat("WEAPON_UNARMED"), TRUE);
+        Hash proxy = wheelProxy(weapons[(size_t)index].wheelIndex);
+        if (GET_SELECTED_PED_WEAPON(p) != (proxy ? proxy : joaat("WEAPON_UNARMED")))
+        {
+            SET_CURRENT_PED_WEAPON(p, proxy ? proxy : joaat("WEAPON_UNARMED"), TRUE);
+            equipGraceUntil = now() + 1000;  // the switch can take a moment to show up
+        }
         preload();
         attachHandProp(p);
         Weapon& w = weapons[index];
@@ -1244,7 +1252,12 @@ class NinjaArts : public Module
     {
         int p = me();
         if (!exists(p) || IS_PED_DEAD_OR_DYING(p, TRUE)) { unequip(); return; }
-        if (GET_SELECTED_PED_WEAPON(p) != joaat("WEAPON_UNARMED")) { unequip("Ninja weapon put away."); return; }
+        Hash proxy = wheelProxy(weapons[(size_t)equipped].wheelIndex);
+        if (GET_SELECTED_PED_WEAPON(p) != (proxy ? proxy : joaat("WEAPON_UNARMED")) && (int)(now() - equipGraceUntil) >= 0)
+        {
+            unequip();
+            return;
+        }
         bool blocked = IS_CUTSCENE_PLAYING() || IS_PLAYER_SWITCH_IN_PROGRESS() || IS_PED_IN_ANY_VEHICLE(p, TRUE);
         if (blocked) { dropHandProp(); return; }
 
@@ -1315,6 +1328,12 @@ public:
 
         chakra = chakraMax;
         buildArsenal();
+        for (Weapon& w : weapons)
+        {
+            std::string list;
+            for (const Jutsu& j : w.jutsu) list += (list.empty() ? "" : ", ") + j.name;
+            w.wheelIndex = wheelRegister(w.name, list);
+        }
     }
 
     void buildMenu(Menu& m) override
@@ -1336,8 +1355,8 @@ public:
         group("Kekkei Genkai rings", "Sharingan, Rinnegan, Wood, Ice and Lava. Five jutsu each.", "ring");
 
         m.action("How to use", [] {
-            notify("~y~Attack~s~ = cast jutsu. ~y~Reload~s~ = next jutsu. ~y~Mouse wheel~s~ = next ninja weapon.");
-        }, "Attack casts, Reload cycles jutsu, mouse wheel swaps weapon. Choosing a real weapon puts it away.");
+            notify("Pick one in the ~y~weapon wheel~s~ (handguns). ~y~Attack~s~ = cast, ~y~Reload~s~ = next jutsu.");
+        }, "They're in the weapon wheel's handgun section. Attack casts, Reload cycles jutsu, mouse wheel swaps.");
 
         Menu& c = m.submenu("Chakra and safety");
         c.toggle("Infinite chakra", &infiniteChakra);
@@ -1382,6 +1401,13 @@ public:
         updateShots(dt);
         updateHolds();
         updateBuffs();
+
+        // Picked from the weapon wheel (or the mouse wheel landed on one)?
+        int held = wheelHeld();
+        if (held >= 0)
+            for (int i = 0; i < (int)weapons.size(); ++i)
+                if (weapons[(size_t)i].wheelIndex == held && i != equipped && !IS_PED_IN_ANY_VEHICLE(me(), FALSE)) { equip(i); break; }
+
         if (equipped >= 0) tickEquipped(dt);
     }
 };

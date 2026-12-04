@@ -248,6 +248,26 @@ struct SoundBank
         FindClose(h);
     }
 
+    // Sounds built into the .asi (see tools/build.sh): resources named SND_<FOLDER>_<FILE>.
+    void loadEmbedded(const std::string& folder)
+    {
+        std::pair<SoundBank*, std::string> ctx(this, "SND_" + upper(folder) + "_");
+        EnumResourceNamesA(g_mod.module, MAKEINTRESOURCEA(10) /* RT_RCDATA */, &SoundBank::addResource, (LONG_PTR)&ctx);
+    }
+
+    // Plays the .wav files in <dir> if there are any (your own sounds), otherwise the built-in ones
+    // for that folder (dir ends in \<Folder>\Sounds).
+    void loadFolderOrEmbedded(const std::string& dir)
+    {
+        load(dir);
+        if (!clips.empty()) return;
+        std::string d = dir;
+        size_t cut = d.rfind("\\Sounds");
+        if (cut != std::string::npos) d = d.substr(0, cut);
+        size_t slash = d.find_last_of("\\/");
+        loadEmbedded(slash == std::string::npos ? d : d.substr(slash + 1));
+    }
+
     bool empty() const { return clips.empty(); }
 
     void playRandom()
@@ -258,7 +278,35 @@ struct SoundBank
     }
 
     static void stop() { PlaySoundA(nullptr, nullptr, 0); }
+
+private:
+    static BOOL CALLBACK addResource(HMODULE m, LPCSTR type, LPSTR name, LONG_PTR param)
+    {
+        if (IS_INTRESOURCE(name)) return TRUE;
+        auto* ctx = reinterpret_cast<std::pair<SoundBank*, std::string>*>(param);
+        if (upper(name).rfind(ctx->second, 0) != 0) return TRUE;
+        HRSRC r = FindResourceA(m, name, type);
+        HGLOBAL g = r ? LoadResource(m, r) : nullptr;
+        const char* data = g ? (const char*)LockResource(g) : nullptr;
+        DWORD size = r ? SizeofResource(m, r) : 0;
+        if (data && size > 44) ctx->first->clips.emplace_back(data, data + size);
+        return TRUE;
+    }
 };
+
+// First run: write the commented default SillyTrainer.ini (built into the .asi) next to it.
+inline void writeDefaultIniIfMissing()
+{
+    if (GetFileAttributesA(g_mod.ini.c_str()) != INVALID_FILE_ATTRIBUTES) return;
+    HRSRC r = FindResourceA(g_mod.module, "DEFAULT_INI", MAKEINTRESOURCEA(10));
+    HGLOBAL g = r ? LoadResource(g_mod.module, r) : nullptr;
+    const char* data = g ? (const char*)LockResource(g) : nullptr;
+    if (!data) return;
+    FILE* f = std::fopen(g_mod.ini.c_str(), "wb");
+    if (!f) return;
+    std::fwrite(data, 1, SizeofResource(g_mod.module, r), f);
+    std::fclose(f);
+}
 
 // ------------------------------------------------------------------ game helpers
 

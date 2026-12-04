@@ -2,6 +2,7 @@
 //   F6  Silly Garage: vehicle mods (pick one to spawn it, or tweak it under Vehicle settings)
 //   F7  Silly Cast:   character mods and everything else
 #include "common/vehicle_module.h"
+#include "common/weapon_wheel.h"
 
 static Menu g_garageRoot("Pick a vehicle");
 static Menu g_castRoot("Main menu");
@@ -46,6 +47,7 @@ static void addSaveItem(Menu& m)
 static void ScriptMain()
 {
     std::srand(GetTickCount());
+    writeDefaultIniIfMissing();
 
     g_garage.header = "Silly Garage";
     g_cast.header = "Silly Cast";
@@ -59,13 +61,16 @@ static void ScriptMain()
     std::vector<Module*> mods = moduleRegistry();
     std::sort(mods.begin(), mods.end(), [](Module* a, Module* b) { return std::string(a->title()) < b->title(); });
 
+    for (Module* m : mods) m->load();
+    wheelLoad();  // after the modules have registered their weapons
+
     std::vector<VehicleModule*> vehicles;
     for (Module* m : mods)
     {
-        m->load();
         if (m->category() == Category::Vehicle) vehicles.push_back(static_cast<VehicleModule*>(m));
         else m->buildMenu(g_castRoot.submenu(m->title(), m->description()));
     }
+    wheelBuildMenu(g_castRoot.submenu("Weapon wheel", "Modded weapons in the handgun section of the weapon wheel."));
 
     // Garage: the main list is "which vehicle do you want?"; settings live one level down.
     for (VehicleModule* v : vehicles)
@@ -82,6 +87,7 @@ static void ScriptMain()
     for (;;)
     {
         updateInput();
+        wheelTick();
         for (Module* m : mods) m->tick();
         g_garage.tick();
         g_cast.tick();

@@ -17,14 +17,16 @@ Pick a vehicle and it spawns with you in the driver's seat. **Vehicle settings**
 | Franklin: Mouse Ears | Franklin wears round "mouse ears". Their position can be adjusted live in the menu. |
 | Michael: Ogre | Michael becomes an ogre who crashes cutscenes |
 | Trevor: 8-Bit Voice | Trevor's voice lines are cut off and replaced with 8-bit sound effects |
-| Ninja Arts: Shinobi Arsenal | Anime ninja powers you equip like weapons. There are ninja tools (kunai, shuriken, katana), five elemental scrolls (Fire, Water, Lightning, Wind, Earth) and five Kekkei Genkai rings (Sharingan, Rinnegan, Wood, Ice, Lava), with 5 jutsu each. **Attack** casts, **Reload** picks the next jutsu, the **mouse wheel** picks the next weapon. |
+| Ninja Arts: Shinobi Arsenal | Anime ninja powers in the **handgun section of the weapon wheel**. There are ninja tools (kunai, shuriken, katana), five elemental scrolls (Fire, Water, Lightning, Wind, Earth) and five Kekkei Genkai rings (Sharingan, Rinnegan, Wood, Ice, Lava), with 5 jutsu each. **Attack** casts, **Reload** picks the next jutsu, the **mouse wheel** picks the next weapon. |
+
+**Weapon wheel:** GTA V can't add brand-new wheel entries without an add-on weapon pack, which means custom models and archive edits, so it wouldn't be drag-and-drop. Instead each modded weapon borrows a handgun you're unlikely to use: Perico Pistol, Navy Revolver and other online-only guns first. While that gun is selected it's hidden, never fires, and the modded weapon takes over. The ordinary Pistol, Combat Pistol, AP Pistol, Pistol .50, Heavy Pistol, Up-n-Atomizer and Stun Gun are never borrowed. The list is `[WeaponWheel] Handguns` in the `.ini`, and **F7 > Weapon wheel** can turn it off.
 
 > Single-player only. Never use mods in GTA Online.
 
 ## Install
 
-1. **Once:** install [Script Hook V](http://www.dev-c.com/gtav/scripthookv/). Copy `ScriptHookV.dll` and `dinput8.dll` into your GTA V folder, the one with `GTA5.exe`.
-2. Download **`dist/SillyTrainer.zip`** and drag everything in it into your GTA V folder (`SillyTrainer.asi`, `SillyTrainer.ini` and the `SillyTrainer` folder).
+1. **Once:** install [Script Hook V](http://www.dev-c.com/gtav/scripthookv/), using the build that matches your game (Legacy or Enhanced). Copy `ScriptHookV.dll` and `dinput8.dll` into your GTA V folder, the one with `GTA5.exe`.
+2. Download **`dist/SillyTrainer.zip`** and drag **`SillyTrainer.asi`** into your GTA V folder. That's the whole install: the sounds are built in, and `SillyTrainer.ini` is created on first run. To update, replace the `.asi`; your settings are kept.
 3. Start story mode. Press **F6** for vehicles and **F7** for characters and powers. Both keys can be changed in `SillyTrainer.ini`.
 
 **Controls:** arrow keys or NumPad to move and change values · Enter / NumPad5 to select · Backspace / NumPad0 to go back. Settings save to `SillyTrainer.ini` whenever you close a menu.
@@ -43,8 +45,8 @@ Mario sounds, Mickey ears, Shrek, Lightning McQueen, the Mystery Machine and Nar
 src/main.cpp            trainer entry point: builds the F6 garage and F7 cast menus from the modules
 src/common/             ScriptHookV bridge, generated natives, helpers, menu, module + vehicle base
 src/modules/*.cpp       one file per mod
-release/SillyTrainer/   exactly what goes in the GTA V folder (.asi, .ini, sounds)
-dist/SillyTrainer.zip   the download
+release/SillyTrainer/   the built .asi, plus the default .ini and sounds that get built into it
+dist/SillyTrainer.zip   the download (SillyTrainer.asi + readme)
 tools/                  build.sh, gen_natives.py, make_sounds.py
 ```
 
@@ -52,6 +54,6 @@ Adding a mod means adding one file to `src/modules/`. See [CLAUDE.md](CLAUDE.md)
 
 ## Building
 
-* `tools/build.sh` compiles `SillyTrainer.asi` with MinGW-w64 (`apt install g++-mingw-w64-x86-64-posix`) and rebuilds the zip.
+* `tools/build.sh` compiles `SillyTrainer.asi` with MinGW-w64 (`apt install g++-mingw-w64-x86-64-posix`). It embeds the default `.ini` and every sound as resources, then rebuilds the zip.
 * `python3 -I tools/gen_natives.py natives.json` regenerates `src/common/natives.h` from [alloc8or/gta5-nativedb-data](https://github.com/alloc8or/gta5-nativedb-data).
 * `python3 tools/make_sounds.py` regenerates the original 8-bit sounds.

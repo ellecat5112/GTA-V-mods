@@ -152,6 +152,12 @@ inline int GET_PLAYER_WANTED_LEVEL(int player) { return invoke<int>(0xE28E54788C
 inline void SET_RUN_SPRINT_MULTIPLIER_FOR_PLAYER(int player, float multiplier) { return invoke<void>(0x6DB47AA77FD94E09ULL, player, multiplier); }
 inline void SET_SUPER_JUMP_THIS_FRAME(int player) { return invoke<void>(0x57FFF03E423A4C0BULL, player); }
 inline void SET_PLAYER_MELEE_WEAPON_DAMAGE_MODIFIER(int player, float modifier, BOOL p2) { return invoke<void>(0x4A3DC7ECCC321032ULL, player, modifier, p2); }
+inline Hash HUD_GET_WEAPON_WHEEL_CURRENTLY_HIGHLIGHTED() { return invoke<Hash>(0xA48931185F0536FEULL); }
+inline void SET_PED_CURRENT_WEAPON_VISIBLE(int ped, BOOL visible, BOOL deselectWeapon, BOOL p3, BOOL p4) { return invoke<void>(0x0725A4CCFDED9A70ULL, ped, visible, deselectWeapon, p3, p4); }
+inline void HIDE_HUD_COMPONENT_THIS_FRAME(int id) { return invoke<void>(0x6806C51AD12B83B8ULL, id); }
+inline void REMOVE_WEAPON_FROM_PED(int ped, Hash weaponHash) { return invoke<void>(0x4899CB088EDF59B8ULL, ped, weaponHash); }
+inline void SET_PED_AMMO(int ped, Hash weaponHash, int ammo, BOOL p3) { return invoke<void>(0x14E56BC5B5DB6A19ULL, ped, weaponHash, ammo, p3); }
+inline BOOL IS_CONTROL_PRESSED(int control, int action) { return invoke<BOOL>(0xF3A21BCD95725A4AULL, control, action); }
 inline void REQUEST_NAMED_PTFX_ASSET(const char* fxName) { return invoke<void>(0xB80D8756B4668AB6ULL, fxName); }
 inline BOOL HAS_NAMED_PTFX_ASSET_LOADED(const char* fxName) { return invoke<BOOL>(0x8702416E512EC454ULL, fxName); }
 inline void USE_PARTICLE_FX_ASSET(const char* name) { return invoke<void>(0x6C38AF3693A69A91ULL, name); }

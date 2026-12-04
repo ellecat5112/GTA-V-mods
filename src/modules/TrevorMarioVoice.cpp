@@ -20,7 +20,7 @@ class TrevorMarioVoice : public Module
     void reloadSounds()
     {
         sounds.clips.clear();
-        sounds.load(dataDir() + "\\Sounds");
+        sounds.loadFolderOrEmbedded(dataDir() + "\\Sounds");
     }
 
 public:

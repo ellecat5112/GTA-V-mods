@@ -95,7 +95,7 @@ public:
         bindInt(s, "NeonG", &neonG, d.neonG);
         bindInt(s, "NeonB", &neonB, d.neonB);
         bindBool(s, "ReplaceHorn", &replaceHorn, true);
-        hornSounds.load(dataDir() + "\\Sounds");
+        hornSounds.loadFolderOrEmbedded(dataDir() + "\\Sounds");
         loadExtras();
     }
 
