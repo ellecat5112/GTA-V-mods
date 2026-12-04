@@ -3,7 +3,7 @@
 This repo is a single GTA V story-mode trainer, `SillyTrainer.asi` (C++, Script Hook V). **Every new mod is added as a module in this trainer**, not as a separate script or `.asi`. There are two menus:
 
 * **F6 Silly Garage:** vehicle mods. The main list is "which vehicle do you want to spawn?", and per-vehicle settings sit under "Vehicle settings".
-* **F7 Silly Cast:** character mods and everything else.
+* **F7 Silly Cast:** character mods, powers (Ninja Arts) and everything else.
 
 ## Adding a vehicle (F6)
 
@@ -65,6 +65,7 @@ See `Kachow.cpp` (boost in `onDrive`) and `MysteryMachine.cpp` (passengers in `o
 * Menu changes that affect something already spawned should apply live. Pass a callback (see Kachow's `restyle()` and Franklin's `refresh()`).
 * Settings saved with `bind*()` are written back to the `.ini` when a menu closes. `bind*()` keeps the pointer forever, so only bind members or statics. Binding a local caused a crash on save once.
 * **No per-mod hotkeys.** Every feature is reached through the F6/F7 menus (user's request). In-vehicle or on-foot actions should use a game control (e.g. Kachow's boost uses the duck control) rather than a keyboard key. Never use F5: the user has another mod on it. F6 and F7 are the menus.
+* "Weapon-like" powers: see `NinjaArts.cpp`. The player is forced to unarmed, a prop is attached to the right hand, and the game controls Attack (24), Reload (45) and weapon wheel next/prev (14/15) are disabled and read with `IS_DISABLED_CONTROL_JUST_PRESSED`. Picking a real weapon puts it away. Skip game input while `g_menusOpen > 0` (menu.h). It has reusable helpers: an aim raycast, owned explosions, timers (`after`), temporary props and fires, projectiles, and push/freeze/tornado holds. Area effects use `shv::worldGetAllPeds`/`worldGetAllVehicles`, which are optional exports and may be null.
 * Input: `main.cpp` calls `updateInput()` once per frame; `keyJustPressed`/`keyHeld` merge ScriptHookV's keyboard handler with `GetAsyncKeyState` polling. Any loop that waits frames must use `waitFrame()`, not `shv::scriptWait`.
 * Old standalone copies of mods ignore the menu. If a module replaces an older standalone mod, add its file names to `warnAboutOldCopies()` in `main.cpp`.
 * Entities: create with `bScriptHost = TRUE` and clean them up with `deleteEntity()` when disabled.

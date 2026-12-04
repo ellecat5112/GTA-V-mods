@@ -103,3 +103,56 @@ inline void PLAY_SOUND_FRONTEND(int soundId, const char* audioName, const char* 
 inline void DISPLAY_ONSCREEN_KEYBOARD(int p0, const char* windowTitle, const char* p2, const char* defaultText, const char* defaultConcat1, const char* defaultConcat2, const char* defaultConcat3, int maxInputLength) { return invoke<void>(0x00DC833F2568DBF6ULL, p0, windowTitle, p2, defaultText, defaultConcat1, defaultConcat2, defaultConcat3, maxInputLength); }
 inline int UPDATE_ONSCREEN_KEYBOARD() { return invoke<int>(0x0CF2B696BBF945AEULL); }
 inline const char* GET_ONSCREEN_KEYBOARD_RESULT() { return invoke<const char*>(0x8362B09B91893647ULL); }
+inline Vector3 GET_GAMEPLAY_CAM_COORD() { return invoke<Vector3>(0x14D6F5678D8F1B37ULL); }
+inline Vector3 GET_GAMEPLAY_CAM_ROT(int rotationOrder) { return invoke<Vector3>(0x837765A25378F0BBULL, rotationOrder); }
+inline int START_EXPENSIVE_SYNCHRONOUS_SHAPE_TEST_LOS_PROBE(float x1, float y1, float z1, float x2, float y2, float z2, int flags, int entity, int p8) { return invoke<int>(0x377906D8A31E5586ULL, x1, y1, z1, x2, y2, z2, flags, entity, p8); }
+inline int GET_SHAPE_TEST_RESULT(int shapeTestHandle, BOOL* hit, Vector3* endCoords, Vector3* surfaceNormal, int* entityHit) { return invoke<int>(0x3D87450E15D98694ULL, shapeTestHandle, hit, endCoords, surfaceNormal, entityHit); }
+inline void ADD_OWNED_EXPLOSION(int ped, float x, float y, float z, int explosionType, float damageScale, BOOL isAudible, BOOL isInvisible, float cameraShake) { return invoke<void>(0x172AA1B624FA1013ULL, ped, x, y, z, explosionType, damageScale, isAudible, isInvisible, cameraShake); }
+inline void ADD_EXPLOSION(float x, float y, float z, int explosionType, float damageScale, BOOL isAudible, BOOL isInvisible, float cameraShake, BOOL noDamage) { return invoke<void>(0xE3AD2BDBAEE269ACULL, x, y, z, explosionType, damageScale, isAudible, isInvisible, cameraShake, noDamage); }
+inline void SHOOT_SINGLE_BULLET_BETWEEN_COORDS(float x1, float y1, float z1, float x2, float y2, float z2, int damage, BOOL p7, Hash weaponHash, int ownerPed, BOOL isAudible, BOOL isInvisible, float speed) { return invoke<void>(0x867654CBC7606F2CULL, x1, y1, z1, x2, y2, z2, damage, p7, weaponHash, ownerPed, isAudible, isInvisible, speed); }
+inline void REQUEST_WEAPON_ASSET(Hash weaponHash, int p1, int p2) { return invoke<void>(0x5443438F033E29C3ULL, weaponHash, p1, p2); }
+inline BOOL HAS_WEAPON_ASSET_LOADED(Hash weaponHash) { return invoke<BOOL>(0x36E353271F0E90EEULL, weaponHash); }
+inline int START_SCRIPT_FIRE(float X, float Y, float Z, int maxChildren, BOOL isGasFire) { return invoke<int>(0x6B83617E04503888ULL, X, Y, Z, maxChildren, isGasFire); }
+inline void REMOVE_SCRIPT_FIRE(int fireHandle) { return invoke<void>(0x7FF548385680673FULL, fireHandle); }
+inline int START_ENTITY_FIRE(int entity) { return invoke<int>(0xF6A9D9708F6F23DFULL, entity); }
+inline void STOP_FIRE_IN_RANGE(float x, float y, float z, float radius) { return invoke<void>(0x056A8A219B8E829FULL, x, y, z, radius); }
+inline void SET_TIME_SCALE(float timeScale) { return invoke<void>(0x1D408577D440E81EULL, timeScale); }
+inline void SHAKE_GAMEPLAY_CAM(const char* shakeName, float intensity) { return invoke<void>(0xFD55E49555E017CFULL, shakeName, intensity); }
+inline void STOP_GAMEPLAY_CAM_SHAKING(BOOL p0) { return invoke<void>(0x0EF93E9F3D08C178ULL, p0); }
+inline void FORCE_LIGHTNING_FLASH() { return invoke<void>(0xF6062E089251C898ULL); }
+inline void SET_ENTITY_COORDS(int entity, float xPos, float yPos, float zPos, BOOL xAxis, BOOL yAxis, BOOL zAxis, BOOL clearArea) { return invoke<void>(0x06843DA7060A026BULL, entity, xPos, yPos, zPos, xAxis, yAxis, zAxis, clearArea); }
+inline void SET_ENTITY_VELOCITY(int entity, float x, float y, float z) { return invoke<void>(0x1C99BB7B6E96D16FULL, entity, x, y, z); }
+inline Vector3 GET_ENTITY_VELOCITY(int entity) { return invoke<Vector3>(0x4805D2B1D8CF94A9ULL, entity); }
+inline void SET_ENTITY_ROTATION(int entity, float pitch, float roll, float yaw, int rotationOrder, BOOL p5) { return invoke<void>(0x8524A8B0171D5E07ULL, entity, pitch, roll, yaw, rotationOrder, p5); }
+inline void SET_ENTITY_HAS_GRAVITY(int entity, BOOL toggle) { return invoke<void>(0x4A4722448F18EEF5ULL, entity, toggle); }
+inline void SET_ENTITY_DYNAMIC(int entity, BOOL toggle) { return invoke<void>(0x1718DE8E3F2823CAULL, entity, toggle); }
+inline void DETACH_ENTITY(int entity, BOOL dynamic, BOOL collision) { return invoke<void>(0x961AC54BF0613F5DULL, entity, dynamic, collision); }
+inline void SET_ENTITY_ALPHA(int entity, int alphaLevel, BOOL skin) { return invoke<void>(0x44A0870B7E92D7C0ULL, entity, alphaLevel, skin); }
+inline void RESET_ENTITY_ALPHA(int entity) { return invoke<void>(0x9B1E824FFBB7027AULL, entity); }
+inline BOOL IS_ENTITY_A_MISSION_ENTITY(int entity) { return invoke<BOOL>(0x0A7B270912999B3CULL, entity); }
+inline BOOL IS_ENTITY_DEAD(int entity, BOOL p1) { return invoke<BOOL>(0x5F9532F3B5CC2551ULL, entity, p1); }
+inline BOOL SET_PED_TO_RAGDOLL(int ped, int time1, int time2, int ragdollType, BOOL p4, BOOL p5, BOOL p6) { return invoke<BOOL>(0xAE99FB955581844AULL, ped, time1, time2, ragdollType, p4, p5, p6); }
+inline void APPLY_DAMAGE_TO_PED(int ped, int damageAmount, BOOL p2, int p3, Hash weaponType) { return invoke<void>(0x697157CED63F18D4ULL, ped, damageAmount, p2, p3, weaponType); }
+inline void SET_ENTITY_HEALTH(int entity, int health, int instigator, Hash weaponType) { return invoke<void>(0x6B76DC1F3AE6E6A3ULL, entity, health, instigator, weaponType); }
+inline int GET_ENTITY_MAX_HEALTH(int entity) { return invoke<int>(0x15D757606D170C3CULL, entity); }
+inline void SET_ENTITY_PROOFS(int entity, BOOL bulletProof, BOOL fireProof, BOOL explosionProof, BOOL collisionProof, BOOL meleeProof, BOOL steamProof, BOOL dontResetOnCleanup, BOOL waterProof) { return invoke<void>(0xFAEE099C6F890BB8ULL, entity, bulletProof, fireProof, explosionProof, collisionProof, meleeProof, steamProof, dontResetOnCleanup, waterProof); }
+inline Hash GET_SELECTED_PED_WEAPON(int ped) { return invoke<Hash>(0x0A6DB4965674D243ULL, ped); }
+inline void SET_CURRENT_PED_WEAPON(int ped, Hash weaponHash, BOOL bForceInHand) { return invoke<void>(0xADF692B254977C0CULL, ped, weaponHash, bForceInHand); }
+inline BOOL IS_PED_IN_ANY_VEHICLE(int ped, BOOL atGetIn) { return invoke<BOOL>(0x997ABD671D25CA0BULL, ped, atGetIn); }
+inline BOOL IS_PED_ON_FOOT(int ped) { return invoke<BOOL>(0x01FEE67DB37F59B2ULL, ped); }
+inline BOOL IS_ENTITY_A_PED(int entity) { return invoke<BOOL>(0x524AC5ECEA15343EULL, entity); }
+inline BOOL IS_ENTITY_A_VEHICLE(int entity) { return invoke<BOOL>(0x6AC7003FA6E5575EULL, entity); }
+inline BOOL IS_PED_A_PLAYER(int ped) { return invoke<BOOL>(0x12534C348C6CB68BULL, ped); }
+inline int CLONE_PED(int ped, BOOL isNetwork, BOOL bScriptHostPed, BOOL copyHeadBlendFlag) { return invoke<int>(0xEF29A16337FACADBULL, ped, isNetwork, bScriptHostPed, copyHeadBlendFlag); }
+inline void SET_PED_COMBAT_ABILITY(int ped, int abilityLevel) { return invoke<void>(0xC7622C0D36B2FDA8ULL, ped, abilityLevel); }
+inline void SET_PED_KEEP_TASK(int ped, BOOL toggle) { return invoke<void>(0x971D38760FBC02EFULL, ped, toggle); }
+inline void TASK_COMBAT_HATED_TARGETS_AROUND_PED(int ped, float radius, int combatFlags) { return invoke<void>(0x7BF835BB9E2698C8ULL, ped, radius, combatFlags); }
+inline void CLEAR_PLAYER_WANTED_LEVEL(int player) { return invoke<void>(0xB302540597885499ULL, player); }
+inline int GET_PLAYER_WANTED_LEVEL(int player) { return invoke<int>(0xE28E54788CE8F12DULL, player); }
+inline void SET_RUN_SPRINT_MULTIPLIER_FOR_PLAYER(int player, float multiplier) { return invoke<void>(0x6DB47AA77FD94E09ULL, player, multiplier); }
+inline void SET_SUPER_JUMP_THIS_FRAME(int player) { return invoke<void>(0x57FFF03E423A4C0BULL, player); }
+inline void SET_PLAYER_MELEE_WEAPON_DAMAGE_MODIFIER(int player, float modifier, BOOL p2) { return invoke<void>(0x4A3DC7ECCC321032ULL, player, modifier, p2); }
+inline void REQUEST_NAMED_PTFX_ASSET(const char* fxName) { return invoke<void>(0xB80D8756B4668AB6ULL, fxName); }
+inline BOOL HAS_NAMED_PTFX_ASSET_LOADED(const char* fxName) { return invoke<BOOL>(0x8702416E512EC454ULL, fxName); }
+inline void USE_PARTICLE_FX_ASSET(const char* name) { return invoke<void>(0x6C38AF3693A69A91ULL, name); }
+inline BOOL START_PARTICLE_FX_NON_LOOPED_AT_COORD(const char* effectName, float xPos, float yPos, float zPos, float xRot, float yRot, float zRot, float scale, BOOL xAxis, BOOL yAxis, BOOL zAxis) { return invoke<BOOL>(0x25129531F77B9ED3ULL, effectName, xPos, yPos, zPos, xRot, yRot, zRot, scale, xAxis, yAxis, zAxis); }

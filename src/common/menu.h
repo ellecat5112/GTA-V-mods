@@ -6,6 +6,9 @@
 
 struct Menu;
 
+// How many trainer menus are open right now (modules can check this to ignore game input).
+inline int g_menusOpen = 0;
+
 struct MenuItem
 {
     enum Kind { Action, Toggle, Int, Float, List, Text, Sub };
@@ -98,6 +101,7 @@ public:
     void open()
     {
         if (onOpen) onOpen();
+        if (!isOpen()) ++g_menusOpen;
         stack_.assign(1, root_);
         sound("SELECT");
     }
@@ -106,6 +110,7 @@ public:
     {
         if (!isOpen()) return;
         stack_.clear();
+        --g_menusOpen;
         sound("BACK");
         if (onClose) onClose();
     }

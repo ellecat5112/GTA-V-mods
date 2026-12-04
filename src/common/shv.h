@@ -29,6 +29,9 @@ namespace shv
     inline void (*nativeInit)(uint64_t) = nullptr;
     inline void (*nativePush64)(uint64_t) = nullptr;
     inline uint64_t* (*nativeCall)() = nullptr;
+    // Optional: fill an array with the handles of every ped/vehicle in the world. Null if missing.
+    inline int (*worldGetAllPeds)(int*, int) = nullptr;
+    inline int (*worldGetAllVehicles)(int*, int) = nullptr;
     inline bool loaded = false;
 
     template <typename F>
@@ -51,6 +54,8 @@ namespace shv
               && bind(dll, nativeInit,                "?nativeInit@@YAX_K@Z")
               && bind(dll, nativePush64,              "?nativePush64@@YAX_K@Z")
               && bind(dll, nativeCall,                "?nativeCall@@YAPEA_KXZ");
+        bind(dll, worldGetAllPeds,     "?worldGetAllPeds@@YAHPEAHH@Z");
+        bind(dll, worldGetAllVehicles, "?worldGetAllVehicles@@YAHPEAHH@Z");
         return loaded;
     }
 
