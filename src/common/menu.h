@@ -87,8 +87,9 @@ struct Menu
 class MenuController
 {
 public:
-    std::function<void()> onClose;
+    std::function<void()> onOpen, onClose;
     int openKey = VK_F6;
+    std::string header = "Silly Trainer";
 
     explicit MenuController(Menu* root) : root_(root) {}
 
@@ -96,12 +97,14 @@ public:
 
     void open()
     {
+        if (onOpen) onOpen();
         stack_.assign(1, root_);
         sound("SELECT");
     }
 
     void close()
     {
+        if (!isOpen()) return;
         stack_.clear();
         sound("BACK");
         if (onClose) onClose();
@@ -270,7 +273,7 @@ private:
 
         // Header
         DRAW_RECT(cx, y + headerH / 2, w, headerH, 214, 51, 132, 230, FALSE);
-        text("Silly Trainer", cx, y + 0.012f, 0.85f, 255, 255, 255, 255, 0, 0.0f, 1.0f, 1);
+        text(header, cx, y + 0.012f, 0.85f, 255, 255, 255, 255, 0, 0.0f, 1.0f, 1);
         y += headerH;
 
         // Sub-header: current menu + position

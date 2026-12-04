@@ -301,7 +301,8 @@ inline const char* onOff(bool on) { return on ? "~g~ON" : "~r~OFF"; }
 // ------------------------------------------------------------------ saved settings
 
 // bindX() reads a value from the .ini now and remembers it, so saveSettings() can write
-// back whatever the menu changed.
+// back whatever the menu changed. The pointer is kept forever: bind module members or
+// statics only, never a local variable.
 struct SettingBinding
 {
     std::string section, key;

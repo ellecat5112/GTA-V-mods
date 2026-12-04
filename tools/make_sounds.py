@@ -3,6 +3,7 @@
 Usage: python tools/make_sounds.py
   -> release/SillyTrainer/SillyTrainer/Trevor/Sounds/*.wav
   -> release/SillyTrainer/SillyTrainer/Kachow/Sounds/*.wav
+  -> release/SillyTrainer/SillyTrainer/MysteryMachine/Sounds/*.wav
 """
 import math
 import os
@@ -13,7 +14,9 @@ import wave
 RATE = 22050
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "release", "SillyTrainer", "SillyTrainer")
 TREVOR_OUT = os.path.join(ROOT, "Trevor", "Sounds")
+random.seed(42)  # before the tables below are built, so output is repeatable
 KACHOW_OUT = os.path.join(ROOT, "Kachow", "Sounds")
+MYSTERY_OUT = os.path.join(ROOT, "MysteryMachine", "Sounds")
 
 
 def square(freq, t, duty=0.5):
@@ -38,6 +41,20 @@ def notes(seq, dur, duty=0.5):
     out = []
     for f in seq:
         out += [0.0] * int(RATE * dur) if f == 0 else tone(f, f, dur, duty)
+    return out
+
+
+def sine(f_start, f_end, dur, vol=0.4, vibrato=0.0, vib_rate=6.0):
+    """Smooth sine sweep with optional wobble (theremin-style)."""
+    n = int(RATE * dur)
+    out, phase = [], 0.0
+    for i in range(n):
+        t = i / RATE
+        k = i / max(n - 1, 1)
+        f = (f_start + (f_end - f_start) * k) * (1 + vibrato * math.sin(2 * math.pi * vib_rate * t))
+        phase += 2 * math.pi * f / RATE
+        env = min(1.0, i / (RATE * 0.03), (n - i) / (RATE * 0.05))
+        out.append(math.sin(phase) * vol * env)
     return out
 
 
@@ -71,6 +88,14 @@ KACHOW = {
 }
 
 
+MYSTERY = {
+    "theremin": sine(400, 900, 0.6, vibrato=0.04) + sine(900, 300, 0.9, vibrato=0.06),
+    "ghost_woo": sine(220, 480, 0.5, vol=0.35, vibrato=0.03, vib_rate=4) + sine(480, 180, 0.8, vol=0.35, vibrato=0.05, vib_rate=4),
+    "creak": [s * (0.6 + 0.4 * math.sin(i / 300)) for i, s in enumerate(tone(140, 90, 0.7, duty=0.08, vol=0.25, vibrato=0.08))],
+    "run_away": notes([523, 659, 523, 659, 523, 659, 784, 0, 784, 880, 988, 1175], 0.06, duty=0.25),
+}
+
+
 def write(out, name, samples):
     path = os.path.join(out, name + ".wav")
     with wave.open(path, "wb") as w:
@@ -83,7 +108,7 @@ def write(out, name, samples):
 
 if __name__ == "__main__":
     random.seed(42)
-    for out, sounds in ((TREVOR_OUT, TREVOR), (KACHOW_OUT, KACHOW)):
+    for out, sounds in ((TREVOR_OUT, TREVOR), (KACHOW_OUT, KACHOW), (MYSTERY_OUT, MYSTERY)):
         os.makedirs(out, exist_ok=True)
         for name, samples in sounds.items():
             write(out, name, samples)

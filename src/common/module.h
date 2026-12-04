@@ -1,13 +1,19 @@
 // A module is one mod inside SillyTrainer. Each lives in its own file in src/modules/,
 // registers itself with REGISTER_MODULE, and gets its own submenu, .ini section and data folder.
+// Vehicle mods derive from VehicleModule (vehicle_module.h) instead and appear in the F6 garage.
 #pragma once
 #include "util.h"
 #include "menu.h"
 #include <algorithm>
 
+// Which menu a module appears in: F6 garage (vehicles) or F7 cast (characters, everything else).
+enum class Category { Vehicle, Character };
+
 struct Module
 {
     virtual ~Module() {}
+
+    virtual Category category() const { return Category::Character; }
 
     // Short id: used as the .ini section and the data folder name (SillyTrainer\<id>\).
     virtual const char* id() const = 0;

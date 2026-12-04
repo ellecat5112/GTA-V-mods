@@ -1,8 +1,40 @@
 # Silly Trainer: notes for future sessions
 
-This repo is a single GTA V story-mode trainer, `SillyTrainer.asi` (C++, Script Hook V). **Every new mod is added as a module in this trainer**, not as a separate script or `.asi`. The user opens the menu with F6.
+This repo is a single GTA V story-mode trainer, `SillyTrainer.asi` (C++, Script Hook V). **Every new mod is added as a module in this trainer**, not as a separate script or `.asi`. There are two menus:
 
-## Adding a mod
+* **F6 Silly Garage:** vehicle mods. The main list is "which vehicle do you want to spawn?", and per-vehicle settings sit under "Vehicle settings".
+* **F7 Silly Cast:** character mods and everything else.
+
+## Adding a vehicle (F6)
+
+Derive from `VehicleModule` (`src/common/vehicle_module.h`). It already handles spawning, model fallbacks, paint (IDs or RGB), plate, livery, upgrades, engine power, underglow, the sound horn, live restyling and the settings menu. You supply defaults and any extras:
+
+```cpp
+#include "../common/vehicle_module.h"
+
+class MyCar : public VehicleModule
+{
+public:
+    const char* id() const override { return "MyCar"; }
+    const char* title() const override { return "My Car"; }
+    const char* description() const override { return "One line shown under the menu."; }
+protected:
+    VehicleDefaults defaults() const override
+    {
+        VehicleDefaults d;
+        d.models = "in_game_model,fallback_model"; d.plate = "MYCAR";
+        d.customPaint = true; d.mainR = 200; d.mainG = 30; d.mainB = 30;
+        return d;
+    }
+    // Optional hooks: spawnMessage, loadExtras, buildExtras, onDress, onSpawned, onDespawn, onDrive, onNotDriving
+};
+
+REGISTER_MODULE(MyCar)
+```
+
+See `Kachow.cpp` (boost in `onDrive`) and `MysteryMachine.cpp` (passengers in `onSpawned`/`onDespawn`). Put horn `.wav`s in `release/SillyTrainer/SillyTrainer/<id>/Sounds/` (extend `tools/make_sounds.py` for originals) and add a `[<id>]` section to the `.ini` with every standard vehicle key.
+
+## Adding a character / other mod (F7)
 
 1. Create `src/modules/<Name>.cpp`:
    ```cpp
@@ -31,8 +63,8 @@ This repo is a single GTA V story-mode trainer, `SillyTrainer.asi` (C++, Script 
 ## Conventions
 
 * Menu changes that affect something already spawned should apply live. Pass a callback (see Kachow's `restyle()` and Franklin's `refresh()`).
-* Settings saved with `bind*()` are written back to the `.ini` when the menu closes.
-* **No per-mod hotkeys.** Every feature is reached through the F6 menu (user's request). In-vehicle or on-foot actions should use a game control (e.g. Kachow's boost uses the duck control) rather than a keyboard key. Never use F5: the user has another mod on it.
+* Settings saved with `bind*()` are written back to the `.ini` when a menu closes. `bind*()` keeps the pointer forever, so only bind members or statics. Binding a local caused a crash on save once.
+* **No per-mod hotkeys.** Every feature is reached through the F6/F7 menus (user's request). In-vehicle or on-foot actions should use a game control (e.g. Kachow's boost uses the duck control) rather than a keyboard key. Never use F5: the user has another mod on it. F6 and F7 are the menus.
 * Input: `main.cpp` calls `updateInput()` once per frame; `keyJustPressed`/`keyHeld` merge ScriptHookV's keyboard handler with `GetAsyncKeyState` polling. Any loop that waits frames must use `waitFrame()`, not `shv::scriptWait`.
 * Old standalone copies of mods ignore the menu. If a module replaces an older standalone mod, add its file names to `warnAboutOldCopies()` in `main.cpp`.
 * Entities: create with `bScriptHost = TRUE` and clean them up with `deleteEntity()` when disabled.
@@ -42,4 +74,4 @@ This repo is a single GTA V story-mode trainer, `SillyTrainer.asi` (C++, Script 
 
 ## Testing without the game
 
-There's no GTA here. Smoke-test under Wine (`apt install wine64`; run it with `env -i`, because the session's environment crashes Wine) with a fake `ScriptHookV.dll` that exports the same decorated names (see `src/common/shv.h`) and a host exe that loads the `.asi`, then simulates frames and key presses. To check that a toggle actually works, log a native that shows the effect (e.g. `CREATE_OBJECT`, `SET_PLAYER_MODEL`) and count calls before, during and after turning it off. Tell the user what was and wasn't verified. In-game behaviour (placement, feel) still needs them to check.
+There's no GTA here. Smoke-test under Wine (`apt install wine64`; run it with `env -i`, because the session's environment crashes Wine) with a fake `ScriptHookV.dll` that exports the same decorated names (see `src/common/shv.h`) and a host exe that loads the `.asi`, then simulates frames and key presses. To check that a toggle actually works, log a native that shows the effect (e.g. `CREATE_OBJECT`, `SET_PLAYER_MODEL`) and count calls before, during and after turning it off. Space simulated presses of the same key at least 5 frames apart, or the second press lands while the first is still held and is (correctly) ignored. Always check the run ends with `exit code 0` and no `bad_alloc`/`terminate`. Tell the user what was and wasn't verified. In-game behaviour (placement, feel) still needs them to check.

@@ -80,6 +80,15 @@ inline void SET_VEHICLE_NEON_ENABLED(int vehicle, int index, BOOL toggle) { retu
 inline void SET_VEHICLE_NEON_COLOUR(int vehicle, int r, int g, int b) { return invoke<void>(0x8E0A582209A62695ULL, vehicle, r, g, b); }
 inline int GET_VEHICLE_LIVERY_COUNT(int vehicle) { return invoke<int>(0x87B63E25A529D526ULL, vehicle); }
 inline void SET_VEHICLE_LIVERY(int vehicle, int livery) { return invoke<void>(0x60BF608F1B8CD1B6ULL, vehicle, livery); }
+inline void SET_VEHICLE_CUSTOM_PRIMARY_COLOUR(int vehicle, int r, int g, int b) { return invoke<void>(0x7141766F91D15BEAULL, vehicle, r, g, b); }
+inline void SET_VEHICLE_CUSTOM_SECONDARY_COLOUR(int vehicle, int r, int g, int b) { return invoke<void>(0x36CED73BFED89754ULL, vehicle, r, g, b); }
+inline void CLEAR_VEHICLE_CUSTOM_PRIMARY_COLOUR(int vehicle) { return invoke<void>(0x55E1D2758F34E437ULL, vehicle); }
+inline void CLEAR_VEHICLE_CUSTOM_SECONDARY_COLOUR(int vehicle) { return invoke<void>(0x5FFBDEEC3E8E2009ULL, vehicle); }
+inline int CREATE_PED_INSIDE_VEHICLE(int vehicle, int pedType, Hash modelHash, int seat, BOOL isNetwork, BOOL bScriptHostPed) { return invoke<int>(0x7DD959874C1FD534ULL, vehicle, pedType, modelHash, seat, isNetwork, bScriptHostPed); }
+inline int GET_VEHICLE_MAX_NUMBER_OF_PASSENGERS(int vehicle) { return invoke<int>(0xA7C4F2C6E744A550ULL, vehicle); }
+inline int GET_PED_GROUP_INDEX(int ped) { return invoke<int>(0xF162E133B4E7A675ULL, ped); }
+inline void SET_PED_AS_GROUP_MEMBER(int ped, int groupId) { return invoke<void>(0x9F3480FE65DB31B5ULL, ped, groupId); }
+inline BOOL IS_VEHICLE_SEAT_FREE(int vehicle, int seatIndex, BOOL isTaskRunning) { return invoke<BOOL>(0x22AC59A870E6A669ULL, vehicle, seatIndex, isTaskRunning); }
 inline void DRAW_RECT(float x, float y, float width, float height, int r, int g, int b, int a, BOOL p8) { return invoke<void>(0x3A618A217E5154F0ULL, x, y, width, height, r, g, b, a, p8); }
 inline void SET_TEXT_FONT(int fontType) { return invoke<void>(0x66E0276CC5F6B9DAULL, fontType); }
 inline void SET_TEXT_SCALE(float scale, float size) { return invoke<void>(0x07C837F9A01C34C9ULL, scale, size); }
