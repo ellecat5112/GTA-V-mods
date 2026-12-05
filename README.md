@@ -23,7 +23,19 @@ Pick a vehicle and it spawns with you in the driver's seat. **Vehicle settings**
 
 > Single-player only. Never use mods in GTA Online.
 
-## Install
+## Silly Mod Installer (installs any mod for you)
+
+**`dist/SillyModInstaller.zip`** has `SillyModInstaller.exe`, a small Windows program that finds GTA V (Enhanced or Legacy) through Steam by itself and installs story-mode mods for you. Put your downloads (`.zip`, `.rar`, `.7z`, folders, loose `.asi`/`.cs`/`.dll`) in the **Mods To Install** folder next to it and press **1**.
+
+* **Sorts files automatically:** a folder holding an `.asi` (or Script Hook V / ScriptHookVDotNet) maps onto the game folder, `scripts` folders and loose `.cs`/script `.dll`s go to `GTA V\scripts`, and readmes, screenshots and SDK/sample folders are left out.
+* **Picks the right version:** if a download has several copies of the same mod ("Enhanced"/"Legacy", "Option A"/"Option B"), it scores each folder name against your edition. If that doesn't decide it, it asks you.
+* **Safe:** it shows what it will do and asks first. It never overwrites the game's own files and backs up anything it replaces. Every mod can be uninstalled, which puts the originals back. Game-file replacements (`.rpf`, `.ytd`, `.oiv`...) need OpenIV, so they're listed rather than installed.
+* **F switches every mod off** (Script Hook V, the ASI loader, every `.asi`, `scripts`) before GTA Online, and back on afterwards.
+* **2 installs the Silly Trainer**, which is built into the `.exe`. **G** opens the Script Hook V / ScriptHookVDotNet download pages (they can't be bundled).
+
+See `release/SillyModInstaller/SillyModInstaller-README.txt`. Source: `installer/SillyModInstaller.cpp`.
+
+## Install (Silly Trainer by hand)
 
 1. **Once:** install [Script Hook V](http://www.dev-c.com/gtav/scripthookv/), using the build that matches your game (Legacy or Enhanced). Copy `ScriptHookV.dll` and `dinput8.dll` into your GTA V folder, the one with `GTA5.exe`.
 2. Download **`dist/SillyTrainer.zip`** and drag **`SillyTrainer.asi`** into your GTA V folder. That's the whole install: the sounds are built in, and `SillyTrainer.ini` is created on first run. To update, replace the `.asi`; your settings are kept.
@@ -47,7 +59,9 @@ src/common/             ScriptHookV bridge, generated natives, helpers, menu, mo
 src/modules/*.cpp       one file per mod
 release/SillyTrainer/   the built .asi, plus the default .ini and sounds that get built into it
 dist/SillyTrainer.zip   the download (SillyTrainer.asi + readme)
-tools/                  build.sh, gen_natives.py, make_sounds.py
+installer/              SillyModInstaller.exe source (finds the game, sorts and installs any mod)
+dist/SillyModInstaller.zip  the installer download (.exe + readme)
+tools/                  build.sh, build_installer.sh, gen_natives.py, make_sounds.py
 ```
 
 Adding a mod means adding one file to `src/modules/`. See [CLAUDE.md](CLAUDE.md) for the recipe.
@@ -55,5 +69,6 @@ Adding a mod means adding one file to `src/modules/`. See [CLAUDE.md](CLAUDE.md)
 ## Building
 
 * `tools/build.sh` compiles `SillyTrainer.asi` with MinGW-w64 (`apt install g++-mingw-w64-x86-64-posix`). It embeds the default `.ini` and every sound as resources, then rebuilds the zip.
+* `tools/build_installer.sh` builds `SillyModInstaller.exe` with the current `SillyTrainer.asi` built in, so run it after `tools/build.sh`.
 * `python3 -I tools/gen_natives.py natives.json` regenerates `src/common/natives.h` from [alloc8or/gta5-nativedb-data](https://github.com/alloc8or/gta5-nativedb-data).
 * `python3 tools/make_sounds.py` regenerates the original 8-bit sounds.

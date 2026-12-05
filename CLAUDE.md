@@ -61,6 +61,10 @@ See `Kachow.cpp` (boost in `onDrive`) and `MysteryMachine.cpp` (passengers in `o
 6. Commit the rebuilt `release/SillyTrainer/SillyTrainer.asi` and `dist/SillyTrainer.zip`, and send the user the zip.
 7. Test a fresh install with only the `.asi` in the run folder (it must write the `.ini` and play built-in sounds).
 
+## The mod installer
+
+`installer/SillyModInstaller.cpp` is a separate Windows console program, not a trainer module. It finds GTA V through Steam (`libraryfolders.vdf` and app manifests 3240220 Enhanced / 271590 Legacy), unpacks downloads (it has its own zip/inflate; `.rar`/`.7z` use 7-Zip or Windows `tar`) and sorts the files with the rules in `planSource`. It never writes into the game's own folders, never overwrites game files, backs up whatever it replaces and records every file in `<game>\SillyModInstaller\installed.txt`. It embeds `SillyTrainer.asi`, so after any trainer change run `tools/build.sh` and then `tools/build_installer.sh`, and commit both zips. Test it under Wine with a fake Steam folder, registry key and game folder. MinGW's `fs::copy_file`/`fs::copy` can't overwrite, so use its `copyFile`/`copyTree`.
+
 ## Conventions
 
 * Menu changes that affect something already spawned should apply live. Pass a callback (see Kachow's `restyle()` and Franklin's `refresh()`).
