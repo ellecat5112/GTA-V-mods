@@ -1936,6 +1936,296 @@ static void showInstalled()
     if (allSwitchedOff()) warn("Mods are switched OFF right now (option F).");
 }
 
+// ---------------------------------------------------------------------------------------------
+// Restore to a clean install: every file and folder in the game folder that isn't part of the
+// game is moved out (or deleted), then Steam re-checks the game's own files.
+// ---------------------------------------------------------------------------------------------
+// The company a .dll/.exe says it's from (its version info), or "" if it doesn't say.
+static std::string fileCompany(const fs::path& p)
+{
+    DWORD dummy = 0, size = GetFileVersionInfoSizeW(p.c_str(), &dummy);
+    if (!size) return {};
+    std::vector<uint8_t> buf(size);
+    if (!GetFileVersionInfoW(p.c_str(), 0, size, buf.data())) return {};
+    struct Lang { WORD lang, cp; }* langs = nullptr;
+    UINT len = 0;
+    std::vector<std::wstring> keys;
+    if (VerQueryValueW(buf.data(), L"\\VarFileInfo\\Translation", (void**)&langs, &len))
+        for (UINT i = 0; i < len / sizeof(Lang); i++)
+        {
+            wchar_t k[64];
+            swprintf(k, 64, L"\\StringFileInfo\\%04x%04x\\CompanyName", langs[i].lang, langs[i].cp);
+            keys.push_back(k);
+        }
+    keys.push_back(L"\\StringFileInfo\\040904b0\\CompanyName");
+    keys.push_back(L"\\StringFileInfo\\040904e4\\CompanyName");
+    for (auto& k : keys)
+    {
+        wchar_t* val = nullptr;
+        if (VerQueryValueW(buf.data(), k.c_str(), (void**)&val, &len) && val && len > 1) return trim(toUtf8(val));
+    }
+    return {};
+}
+
+// Companies whose files ship with GTA V (the game, its graphics/upscaling libraries, Steam, video).
+static bool trustedCompany(const std::string& company)
+{
+    std::string c = lower(company);
+    for (const char* t : {"rockstar", "take-two", "take two", "nvidia", "advanced micro devices", "amd", "valve", "microsoft",
+                          "rad game tools", "epic games", "intel", "oodle", "battleye", "google"})
+        if (contains(c, t)) return true;
+    return false;
+}
+
+enum class Verdict { Game, Remove, Unsure };
+struct CleanItem
+{
+    std::string rel, why;
+    Verdict verdict;
+    uint64_t bytes = 0;
+};
+
+static uint64_t sizeOf(const fs::path& p)
+{
+    std::error_code ec;
+    if (!fs::is_directory(p, ec)) return fs::file_size(p, ec);
+    uint64_t total = 0;
+    for (auto it = fs::recursive_directory_iterator(p, ec); !ec && it != fs::recursive_directory_iterator(); it.increment(ec))
+        if (it->is_regular_file(ec)) total += it->file_size(ec);
+    return total;
+}
+
+static std::string niceSize(uint64_t b)
+{
+    char buf[32];
+    if (b >= 1024ull * 1024 * 1024) snprintf(buf, sizeof buf, "%.1f GB", b / 1073741824.0);
+    else if (b >= 1024 * 1024) snprintf(buf, sizeof buf, "%.1f MB", b / 1048576.0);
+    else snprintf(buf, sizeof buf, "%.0f KB", b / 1024.0 + 0.5);
+    return buf;
+}
+
+// Looks at everything at the top of the game folder and decides what belongs to the game.
+static std::vector<CleanItem> classifyGameFolder()
+{
+    std::vector<CleanItem> out;
+    std::error_code ec;
+    // Everything the mod list knows about (whatever is switched on), by its top-level name.
+    std::map<std::string, std::string> modTop;
+    for (auto& m : scanMods())
+        if (m.on)
+            for (auto& r : m.rels) modTop.emplace(firstPart(P(r)), m.name);
+
+    static const std::set<std::string> gameDirs = {"x64", "update", "readme", "installers", "redistributables",
+                                                   "_commonredist", "battleye", "be", "d3d12"};
+    static const std::set<std::string> modDlls = {"scripthookv.dll", "dinput8.dll", "dinput.dll", "version.dll", "winmm.dll",
+                                                  "xinput1_3.dll", "xinput1_4.dll", "xinput9_1_0.dll", "dsound.dll", "d3d9.dll",
+                                                  "d3d10.dll", "d3d11.dll", "d3d12.dll", "dxgi.dll", "opengl32.dll", "winhttp.dll"};
+    static const std::set<std::string> leftoverExts = {".ini", ".log", ".cfg", ".toml", ".json", ".txt", ".xml", ".md",
+                                                       ".zip", ".rar", ".7z", ".oiv", ".bak", ".backup", ".old", ".orig",
+                                                       ".fx", ".fxh", ".asi", ".cs", ".vb", ".pdb", ".lib", ".png", ".jpg"};
+    for (auto& e : fs::directory_iterator(g_game, ec))
+    {
+        CleanItem it;
+        it.rel = u8(e.path().filename());
+        std::string low = lower(it.rel), ext = lower(u8(e.path().extension()));
+        bool dir = e.is_directory(ec);
+        auto mod = modTop.find(low);
+        if (low == "sillymodinstaller") { it.verdict = Verdict::Remove; it.why = "Silly Mod Installer's backups and switched-off mods"; }
+        else if (mod != modTop.end()) { it.verdict = Verdict::Remove; it.why = "mod: " + mod->second; }
+        else if (dir && gameDirs.count(low)) { it.verdict = Verdict::Game; it.why = "game folder"; }
+        else if (dir)
+        {
+            // A folder of the game holds .rpf archives or programs signed by the game's makers.
+            bool gameFiles = false, unsignedBinaries = false;
+            int n = 0;
+            for (auto w = fs::recursive_directory_iterator(e.path(), ec); !ec && w != fs::recursive_directory_iterator() && n < 20000; w.increment(ec), n++)
+            {
+                if (!w->is_regular_file(ec)) continue;
+                std::string x = lower(u8(w->path().extension()));
+                if (x == ".rpf") gameFiles = true;
+                else if (x == ".dll" || x == ".exe")
+                {
+                    std::string co = fileCompany(w->path());
+                    if (trustedCompany(co)) gameFiles = true;
+                    else if (co.empty()) unsignedBinaries = true;
+                }
+                if (gameFiles) break;
+            }
+            if (gameFiles) { it.verdict = Verdict::Game; it.why = "holds game files"; }
+            else if (unsignedBinaries) { it.verdict = Verdict::Unsure; it.why = "folder with programs that don't say who made them"; }
+            else { it.verdict = Verdict::Remove; it.why = "folder that isn't part of the game"; }
+        }
+        else if (modDlls.count(low) || isSHVDNFile(low)) { it.verdict = Verdict::Remove; it.why = "mod loader / plugin"; }
+        else if (ext == ".dll" || ext == ".exe")
+        {
+            std::string co = fileCompany(e.path());
+            if (trustedCompany(co)) { it.verdict = Verdict::Game; it.why = co; }
+            else if (ext == ".dll" && !co.empty()) { it.verdict = Verdict::Remove; it.why = "made by " + co + ", not part of the game"; }
+            else { it.verdict = Verdict::Unsure; it.why = co.empty() ? "doesn't say who made it" : "program made by " + co; }
+        }
+        else if (ext == ".rpf" || ext == ".vdf") { it.verdict = Verdict::Game; it.why = "game file"; }
+        else if (leftoverExts.count(ext)) { it.verdict = Verdict::Remove; it.why = "settings, log or leftover file (not the game's)"; }
+        else { it.verdict = Verdict::Unsure; it.why = "unknown file type"; }
+        if (it.verdict != Verdict::Game) it.bytes = sizeOf(e.path());
+        out.push_back(it);
+    }
+    std::sort(out.begin(), out.end(), [](const CleanItem& a, const CleanItem& b) { return lower(a.rel) < lower(b.rel); });
+    return out;
+}
+
+static fs::path removedRoot() { return g_exeDir / L"Removed from GTA V"; }
+
+// rename, or copy + delete when the destination is on another drive.
+static bool moveItem(const fs::path& from, const fs::path& to, std::string& err)
+{
+    std::error_code ec;
+    fs::create_directories(to.parent_path(), ec);
+    fs::rename(from, to, ec);
+    if (!ec) return true;
+    if (fs::is_directory(from, ec)) copyTree(from, to, ec);
+    else copyFile(from, to, ec);
+    if (ec) { err = ec.message(); fs::remove_all(to, ec); return false; }
+    fs::remove_all(from, ec);
+    if (ec) { err = "copied, but couldn't delete the original: " + ec.message(); return false; }
+    return true;
+}
+
+static const char* steamAppId()
+{
+    if (g_edition == Edition::Enhanced) return "3240220";
+    if (g_edition == Edition::Legacy) return "271590";
+    return nullptr;
+}
+
+static void offerSteamVerify()
+{
+    const char* id = steamAppId();
+    bool steam = contains(lower(u8(g_game)), "steamapps");
+    line();
+    line("  Mods that edited the game's own archives (with OpenIV) can't be undone by removing files.");
+    line("  Steam's \"Verify integrity of game files\" fixes that, and puts back anything removed by mistake.");
+    if (!steam || !id)
+    {
+        line("  Your copy isn't from Steam: use the Rockstar Games Launcher (Settings > your game > Verify");
+        line("  Integrity) or Epic (Library > ... > Manage > Verify).");
+        return;
+    }
+    if (askYes("  Ask Steam to verify GTA V now?"))
+    {
+        ShellExecuteW(nullptr, L"open", (L"steam://validate/" + toWide(id)).c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+        good("Steam is verifying the game. Wait for it to finish before playing.");
+    }
+}
+
+static void restoreClean()
+{
+    std::error_code ec;
+    line();
+    title("Restore GTA V to a clean, unmodded install");
+    fs::path exeRel = g_exeDir.lexically_relative(g_game);
+    if (!exeRel.empty() && *exeRel.begin() != L"..")
+    {
+        bad("SillyModInstaller.exe is inside the game folder. Move it (and \"Mods To Install\") somewhere else,");
+        line("       e.g. Documents\\GTA Mods, run it from there and try again.");
+        return;
+    }
+    if (gameIsRunning()) { bad("GTA V is running. Close the game first."); return; }
+    line("  Looking at every file in " + u8(g_game) + " ...");
+    std::vector<CleanItem> items = classifyGameFolder();
+    std::vector<CleanItem*> remove, unsure;
+    int game = 0;
+    uint64_t bytes = 0;
+    for (auto& it : items)
+    {
+        if (it.verdict == Verdict::Remove) { remove.push_back(&it); bytes += it.bytes; }
+        else if (it.verdict == Verdict::Unsure) unsure.push_back(&it);
+        else game++;
+    }
+    line();
+    good(std::to_string(game) + " game files/folders will be kept.");
+    if (!remove.empty())
+    {
+        line("     Not part of the game, will be removed (" + niceSize(bytes) + "):");
+        for (auto* r : remove) line("       " + r->rel + "   - " + r->why);
+    }
+    if (!unsure.empty())
+    {
+        line("     Not sure about these (left alone unless you say so):");
+        for (auto* u : unsure) line("       " + u->rel + "   - " + u->why);
+    }
+    if (remove.empty() && unsure.empty())
+    {
+        good("No extra files found: the folder already looks like a clean install.");
+        offerSteamVerify();
+        return;
+    }
+    if (!unsure.empty() && askYes("  Remove the \"not sure\" ones too? (Steam's verify puts back any that were the game's)", false))
+        for (auto* u : unsure) remove.push_back(u);
+    if (remove.empty()) { offerSteamVerify(); return; }
+
+    line();
+    line("  K = Keep a copy: move them to \"" + u8(removedRoot()) + "\"");
+    line("      (recommended - option U puts them all back)");
+    line("  D = Delete them for good");
+    std::string a = lower(ask("  K, D, or Enter to cancel: "));
+    bool del = a == "d";
+    if (!del && a != "k") { line("  Cancelled. Nothing was changed."); return; }
+    if (del && ask("  Type DELETE to confirm deleting " + std::to_string(remove.size()) + " item(s) for good: ") != "DELETE")
+    {
+        line("  Cancelled. Nothing was changed.");
+        return;
+    }
+    fs::path dest = removedRoot() / P(timestamp());
+    std::string list, err;
+    int done = 0;
+    for (auto* r : remove)
+    {
+        fs::path from = g_game / P(r->rel);
+        bool ok;
+        if (del) { fs::remove_all(from, ec); ok = !ec; err = ec ? ec.message() : ""; }
+        else ok = moveItem(from, dest / P(r->rel), err);
+        if (!ok) { bad("Couldn't remove " + r->rel + ": " + err); continue; }
+        list += r->rel + "\n";
+        done++;
+    }
+    if (!del && done) writeFile(dest / L"removed.txt", list.data(), list.size());
+    good(std::to_string(done) + " of " + std::to_string(remove.size()) + " item(s) " + (del ? "deleted." : "moved to " + u8(dest)));
+    offerSteamVerify();
+}
+
+static void undoRestore()
+{
+    std::error_code ec;
+    std::vector<fs::path> runs;
+    for (auto& e : fs::directory_iterator(removedRoot(), ec))
+        if (fs::exists(e.path() / L"removed.txt", ec)) runs.push_back(e.path());
+    std::sort(runs.rbegin(), runs.rend());
+    line();
+    if (runs.empty()) { line("No clean-ups to undo (only ones done with \"Keep a copy\" can be undone)."); return; }
+    title("Which clean-up should be put back?");
+    for (size_t i = 0; i < runs.size(); i++) line("  " + std::to_string(i + 1) + ". " + u8(runs[i].filename()));
+    int k = atoi(ask("Number (Enter = cancel): ").c_str());
+    if (k < 1 || k > (int)runs.size()) return;
+    if (gameIsRunning()) { bad("GTA V is running. Close the game first."); return; }
+    fs::path run = runs[k - 1];
+    std::string text = readText(run / L"removed.txt"), left, err;
+    int back = 0;
+    for (size_t pos = 0; pos < text.size();)
+    {
+        size_t e = text.find('\n', pos);
+        if (e == std::string::npos) e = text.size();
+        std::string rel = trim(text.substr(pos, e - pos));
+        pos = e + 1;
+        if (rel.empty()) continue;
+        if (fs::exists(g_game / P(rel), ec)) { bad(rel + " is already in the game folder; left the saved copy alone."); left += rel + "\n"; continue; }
+        if (!moveItem(run / P(rel), g_game / P(rel), err)) { bad("Couldn't put back " + rel + ": " + err); left += rel + "\n"; continue; }
+        back++;
+    }
+    if (left.empty()) { fs::remove(run / L"removed.txt", ec); removeEmptyParents(run); fs::remove(run, ec); }
+    else writeFile(run / L"removed.txt", left.data(), left.size());
+    good(std::to_string(back) + " item(s) put back in the game folder.");
+}
+
 static void getScriptHook()
 {
     line();
@@ -2086,6 +2376,8 @@ int main()
             line("  4  Remove (uninstall) a mod");
             line("  5  Find every mod in the game folder and switch them on/off one by one");
             line(allSwitchedOff() ? "  F  Switch all mods back ON" : "  F  Switch ALL mods OFF  (do this before playing GTA Online!)");
+            line("  R  Restore the game to a clean install (removes every file that isn't the game's)");
+            line("  U  Undo a clean-up (put the removed files back)");
             line("  G  Get Script Hook V / ScriptHookVDotNet");
             line("  O  Open the \"Mods To Install\" folder");
             line("  P  Pick a different game folder");
@@ -2098,6 +2390,8 @@ int main()
             else if (a == "4") uninstallMenu();
             else if (a == "5") { manageMods(); continue; }
             else if (a == "f") { if (allSwitchedOff()) switchOn(); else switchOff(); }
+            else if (a == "r") restoreClean();
+            else if (a == "u") undoRestore();
             else if (a == "g") getScriptHook();
             else if (a == "o") ShellExecuteW(nullptr, L"open", g_inbox.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
             else if (a == "p") chooseGame(true);

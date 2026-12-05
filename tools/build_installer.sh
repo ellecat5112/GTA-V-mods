@@ -13,7 +13,7 @@ echo "TRAINER_ASI RCDATA \"release/SillyTrainer/SillyTrainer.asi\"" > build/inst
 
 "$CXX" -std=c++17 -O2 -Wall -Wextra -static -s -DWIN32_LEAN_AND_MEAN \
   -o release/SillyModInstaller/SillyModInstaller.exe installer/SillyModInstaller.cpp build/installer_res.o \
-  -lshell32 -ladvapi32
+  -lshell32 -ladvapi32 -lversion
 echo "built release/SillyModInstaller/SillyModInstaller.exe"
 
 rm -f dist/SillyModInstaller.zip

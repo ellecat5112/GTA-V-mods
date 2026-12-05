@@ -52,6 +52,19 @@ OTHER BUTTONS
   F  Switch ALL mods OFF (same as above, for every mod). Do this before playing GTA Online.
      Press F again to switch them back on for story mode. Mods you switched off one by
      one in the mod list stay off.
+  R  RESTORE TO A CLEAN INSTALL: removes every file and folder in the game folder that isn't
+     part of GTA V, so the game is back to how Steam installed it. How it tells them apart:
+       * mods it finds (option 5's list), Script Hook V, ASI loaders, ReShade, mod settings,
+         logs, backups (.bak) and leftover downloads are removed
+       * the game's folders (x64, update...), .rpf archives and programs whose details say
+         they're from Rockstar, NVIDIA, AMD, Microsoft, Valve or RAD are kept
+       * anything it can't be sure about is listed, and only removed if you say so
+     It shows the full list first. Then: K = keep a copy (moved to "Removed from GTA V" next
+     to SillyModInstaller.exe, and U puts it all back) or D = delete for good (type DELETE).
+     Finally it asks Steam to "verify integrity of game files", which repairs game archives
+     that OpenIV mods edited and re-downloads anything removed by mistake.
+     (Run SillyModInstaller.exe from outside the game folder for this.)
+  U  Undo a clean-up that kept a copy
   G  Get Script Hook V / ScriptHookVDotNet
   O  Open the "Mods To Install" folder
   P  Pick a different game folder (saved in SillyModInstaller.ini next to the .exe)
