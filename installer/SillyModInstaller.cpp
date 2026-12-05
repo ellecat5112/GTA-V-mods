@@ -835,10 +835,20 @@ static Record* findRecord(std::vector<Record>& recs, const std::string& rel)
     return nullptr;
 }
 
-static std::vector<std::string> loadDisabled()
+// Switched-off mods live in <game>\SillyModInstaller\Disabled. list.txt has one line per file
+// or folder: mod<TAB>file<TAB>why<TAB>kind, where why is "user" (switched off in the mod list)
+// or "all" (the switch-everything-off button, which only switches back on what it switched off).
+struct Off
 {
-    std::vector<std::string> out;
-    std::string text = readText(dataDir() / L"Disabled" / L"list.txt");
+    std::string group, rel, reason, kind;
+};
+
+static fs::path offDir() { return dataDir() / L"Disabled"; }
+
+static std::vector<Off> loadOff()
+{
+    std::vector<Off> out;
+    std::string text = readText(offDir() / L"list.txt");
     size_t pos = 0;
     while (pos < text.size())
     {
@@ -846,9 +856,41 @@ static std::vector<std::string> loadDisabled()
         if (e == std::string::npos) e = text.size();
         std::string l = trim(text.substr(pos, e - pos));
         pos = e + 1;
-        if (!l.empty()) out.push_back(l);
+        if (l.empty() || l[0] == '#') continue;
+        std::vector<std::string> f;
+        for (size_t i = 0;;)
+        {
+            size_t t = l.find('\t', i);
+            f.push_back(l.substr(i, t == std::string::npos ? std::string::npos : t - i));
+            if (t == std::string::npos) break;
+            i = t + 1;
+        }
+        Off o;
+        if (f.size() == 1) { o.group = o.rel = f[0]; o.reason = "all"; }  // older one-column list
+        else
+        {
+            o.group = f[0];
+            o.rel = f[1];
+            o.reason = f.size() > 2 ? f[2] : "user";
+            o.kind = f.size() > 3 ? f[3] : "";
+        }
+        out.push_back(o);
     }
     return out;
+}
+
+static void saveOff(const std::vector<Off>& offs)
+{
+    std::string s = "# Switched-off mods: mod<TAB>file<TAB>user|all<TAB>kind. The files are in this folder.\n";
+    for (auto& o : offs) s += o.group + "\t" + o.rel + "\t" + o.reason + "\t" + o.kind + "\n";
+    writeFile(offDir() / L"list.txt", s.data(), s.size());
+}
+
+static bool allSwitchedOff()
+{
+    for (auto& o : loadOff())
+        if (o.reason == "all") return true;
+    return false;
 }
 
 static std::string timestamp()
@@ -1455,7 +1497,7 @@ static void installInbox()
     line();
     line("Done: " + std::to_string(ok) + " of " + std::to_string(total) + " mod(s) installed. Installed downloads were moved to");
     line("\"Mods To Install\\Installed\" so they aren't installed twice.");
-    if (!loadDisabled().empty()) warn("Mods are switched OFF right now (option F). Switch them back on to play with them.");
+    if (allSwitchedOff()) warn("Mods are switched OFF right now (option F). Switch them back on to play with them.");
 }
 
 static bool installTrainer()
@@ -1501,17 +1543,13 @@ static std::vector<std::string> modsInRecords(const std::vector<Record>& recs)
 
 static void uninstallMenu()
 {
-    if (!loadDisabled().empty())
-    {
-        warn("Switch mods back ON first (option F), then uninstall.");
-        return;
-    }
     std::vector<Record> recs = loadRecords();
     std::vector<std::string> mods = modsInRecords(recs);
     if (mods.empty())
     {
         line();
-        line("Nothing has been installed with this program yet.");
+        line("Nothing has been installed with this program yet. (Option 5 can switch off mods");
+        line("installed some other way.)");
         return;
     }
     line();
@@ -1528,6 +1566,7 @@ static void uninstallMenu()
     if (gameIsRunning()) { bad("GTA V is running. Close the game first."); return; }
     if (!askYes("Remove " + mod + " and put back anything it replaced?")) return;
     std::vector<Record> keep;
+    std::vector<Off> offs = loadOff();
     int removed = 0, restored = 0;
     std::error_code ec;
     for (auto& r : recs)
@@ -1535,6 +1574,15 @@ static void uninstallMenu()
         if (r.mod != mod) { keep.push_back(r); continue; }
         fs::path dest = g_game / P(r.rel);
         fs::remove(dest, ec);
+        // A switched-off copy goes too.
+        for (size_t i = 0; i < offs.size(); i++)
+            if (lower(offs[i].rel) == lower(r.rel))
+            {
+                fs::remove(offDir() / P(r.rel), ec);
+                removeEmptyParents((offDir() / P(r.rel)).parent_path());
+                offs.erase(offs.begin() + i);
+                break;
+            }
         if (!r.backup.empty() && fs::exists(dataDir() / P(r.backup), ec))
         {
             fs::rename(dataDir() / P(r.backup), dest, ec);
@@ -1544,81 +1592,328 @@ static void uninstallMenu()
         removed++;
     }
     saveRecords(keep);
+    saveOff(offs);
     good(mod + " removed (" + std::to_string(removed) + " files, " + std::to_string(restored) + " original files put back).");
 }
 
-// Everything that makes the game load mods: Script Hook V, the ASI loader, every .asi, the
-// scripts folder and the files this program installed.
-static std::vector<std::string> modFilesInGame()
+// ---------------------------------------------------------------------------------------------
+// Finding every mod already in the game folder, however it was installed
+// ---------------------------------------------------------------------------------------------
+struct ModEntry
 {
-    std::set<std::string> seen;
-    std::vector<std::string> out;
-    auto add = [&](const std::string& rel) {
-        std::error_code ec;
-        if (fs::exists(g_game / P(rel), ec) && seen.insert(lower(rel)).second) out.push_back(rel);
-    };
+    std::string name, kind;
+    std::vector<std::string> rels;  // files/folders, relative to the game folder
+    bool on = true, core = false, forOnline = false;
+};
+
+static bool isLibraryName(const std::string& low)
+{
+    for (const char* l : {"nativeui", "lemonui", "ifruitaddon", "scripthookvdotnet"})
+        if (startsWith(low, l)) return true;
+    return false;
+}
+
+static std::vector<ModEntry> scanMods()
+{
+    std::vector<ModEntry> out;
     std::error_code ec;
-    for (auto& e : fs::directory_iterator(g_game, ec))
+
+    // Files this program installed are grouped by the mod they came with.
+    std::vector<Record> recs = loadRecords();
+    std::set<std::string> covered;  // lowercase paths of recorded files and every folder above them
+    for (auto& r : recs)
     {
-        if (!e.is_regular_file(ec)) continue;
-        std::string n = lower(u8(e.path().filename())), ext = lower(u8(e.path().extension()));
-        if (ext == ".asi" || n == "scripthookv.dll" || n == "dinput8.dll" || (isSHVDNFile(n) && ext == ".dll")) add(u8(e.path().filename()));
+        if (!fs::exists(g_game / P(r.rel), ec)) continue;
+        fs::path acc;
+        for (auto& part : P(r.rel))
+        {
+            acc /= part;
+            covered.insert(lower(relKey(acc)));
+        }
     }
-    if (fs::is_directory(g_game / L"scripts", ec)) add("scripts");
-    for (auto& r : loadRecords())
-        if (!under(lower(r.rel), "scripts")) add(r.rel);
+    auto isCovered = [&](const std::string& rel) { return covered.count(lower(rel)) > 0; };
+    for (auto& m : modsInRecords(recs))
+    {
+        ModEntry e;
+        e.name = m;
+        e.kind = "installed with this program";
+        for (auto& r : recs)
+            if (r.mod == m && fs::exists(g_game / P(r.rel), ec))
+            {
+                e.rels.push_back(r.rel);
+                std::string n = lower(u8(P(r.rel).filename()));
+                if (n == "scripthookv.dll" || n == "scripthookvdotnet.asi") e.core = true;
+            }
+        if (e.core) e.kind = "needed by other mods";
+        if (!e.rels.empty()) out.push_back(e);
+    }
+
+    // Everything else, by the usual way mods are laid out.
+    struct Entry
+    {
+        std::string rel, nameLow, stemLow, ext;
+        bool dir, taken = false;
+    };
+    auto listDir = [&](const fs::path& d, const std::string& prefix) {
+        std::vector<Entry> v;
+        for (auto& it : fs::directory_iterator(d, ec))
+        {
+            Entry e;
+            e.rel = prefix + u8(it.path().filename());
+            e.nameLow = lower(u8(it.path().filename()));
+            e.dir = it.is_directory(ec);
+            e.stemLow = e.dir ? e.nameLow : lower(u8(it.path().stem()));
+            e.ext = e.dir ? "" : lower(u8(it.path().extension()));
+            if (!isCovered(e.rel)) v.push_back(e);
+        }
+        std::sort(v.begin(), v.end(), [](const Entry& a, const Entry& b) { return a.nameLow < b.nameLow; });
+        return v;
+    };
+    std::vector<Entry> root = listDir(g_game, "");
+    std::vector<Entry> scripts;
+    if (fs::is_directory(g_game / L"scripts", ec)) scripts = listDir(g_game / L"scripts", "scripts\\");
+
+    auto settingsExt = [](const std::string& e) {
+        return e == ".ini" || e == ".xml" || e == ".json" || e == ".cfg" || e == ".txt" || e == ".log";
+    };
+    // A mod's settings files share its name; its data folder starts with its name.
+    auto gather = [&](std::vector<Entry>& list, ModEntry& m, const std::string& stem, bool rootLevel) {
+        for (auto& e : list)
+        {
+            if (e.taken) continue;
+            bool mine = (!e.dir && e.stemLow == stem && settingsExt(e.ext)) ||
+                        (e.dir && stem.size() >= 3 && startsWith(e.nameLow, stem) &&
+                         !(rootLevel && (isProtectedTop(e.nameLow) || e.nameLow == "scripts")));
+            if (mine) { e.taken = true; m.rels.push_back(e.rel); }
+        }
+    };
+
+    ModEntry shv{"Script Hook V", "needed by other mods", {}, true, true};
+    ModEntry shvdn{"ScriptHookVDotNet", "needed by script mods", {}, true, true};
+    for (auto& e : root)
+    {
+        if (e.dir) continue;
+        if (e.nameLow == "scripthookv.dll" || e.nameLow == "dinput8.dll") { e.taken = true; shv.rels.push_back(e.rel); }
+        else if (isSHVDNFile(e.nameLow) && (e.ext == ".asi" || e.ext == ".dll" || e.ext == ".ini"))
+        {
+            e.taken = true;
+            shvdn.rels.push_back(e.rel);
+        }
+    }
+    if (!shv.rels.empty()) out.push_back(shv);
+    if (!shvdn.rels.empty()) out.push_back(shvdn);
+
+    for (auto& e : root)
+    {
+        if (e.taken || e.dir || e.ext != ".asi") continue;
+        ModEntry m;
+        m.name = u8(P(e.rel).stem());
+        m.kind = e.stemLow == "openiv" ? "loads the \"mods\" folder" : ".asi mod";
+        m.rels.push_back(e.rel);
+        e.taken = true;
+        gather(root, m, e.stemLow, true);
+        out.push_back(m);
+    }
+    for (auto& e : scripts)
+    {
+        if (e.taken || e.dir || !(e.ext == ".cs" || e.ext == ".vb" || e.ext == ".dll")) continue;
+        ModEntry m;
+        m.name = u8(P(e.rel).stem());
+        m.kind = isLibraryName(e.stemLow) ? "script library that other scripts use" : "script";
+        m.rels.push_back(e.rel);
+        e.taken = true;
+        for (auto& o : scripts)  // the same script as .cs and .dll, e.g.
+            if (!o.taken && !o.dir && o.stemLow == e.stemLow && (o.ext == ".cs" || o.ext == ".vb" || o.ext == ".dll" || o.ext == ".pdb"))
+            {
+                o.taken = true;
+                m.rels.push_back(o.rel);
+            }
+        gather(scripts, m, e.stemLow, false);
+        out.push_back(m);
+    }
+    ModEntry rest{"Other files in the scripts folder", "settings/data for scripts", {}, true, false};
+    for (auto& e : scripts)
+        if (!e.taken) rest.rels.push_back(e.rel);
+    if (!rest.rels.empty()) out.push_back(rest);
+    if (fs::is_directory(g_game / L"mods", ec) && !fs::is_empty(g_game / L"mods", ec) && !isCovered("mods"))
+        out.push_back({"\"mods\" folder (OpenIV)", "game-file replacements: cars, maps, textures...", {"mods"}, true, false});
+
+    // Mods that are switched off.
+    std::vector<Off> offs = loadOff();
+    for (auto& o : offs)
+    {
+        auto it = std::find_if(out.begin(), out.end(), [&](const ModEntry& m) { return !m.on && m.name == o.group; });
+        if (it == out.end())
+        {
+            ModEntry m;
+            m.name = o.group;
+            m.kind = o.kind;
+            m.on = false;
+            out.push_back(m);
+            it = out.end() - 1;
+        }
+        it->rels.push_back(o.rel);
+        if (o.reason == "all") it->forOnline = true;
+        std::string n = lower(u8(P(o.rel).filename()));
+        if (n == "scripthookv.dll" || n == "scripthookvdotnet.asi") it->core = true;
+    }
+
+    std::stable_sort(out.begin(), out.end(), [](const ModEntry& a, const ModEntry& b) {
+        if (a.core != b.core) return a.core;
+        return lower(a.name) < lower(b.name);
+    });
     return out;
+}
+
+static int disableMod(const ModEntry& m, const std::string& reason, std::vector<Off>& offs)
+{
+    std::error_code ec;
+    int moved = 0;
+    for (auto& rel : m.rels)
+    {
+        fs::path from = g_game / P(rel), to = offDir() / P(rel);
+        if (fs::exists(to, ec))
+        {
+            bad(m.name + ": an older switched-off copy of " + rel + " is in the way in " + u8(offDir()) + "; delete it there and retry.");
+            continue;
+        }
+        fs::create_directories(to.parent_path(), ec);
+        fs::rename(from, to, ec);
+        if (ec) { bad("Couldn't move " + rel + ": " + ec.message()); continue; }
+        offs.push_back({m.name, rel, reason, m.kind});
+        removeEmptyParents(from.parent_path());
+        moved++;
+    }
+    return moved;
+}
+
+// Switches back on the switched-off files that match.
+static int enableWhere(const std::function<bool(const Off&)>& match, std::vector<Off>& offs)
+{
+    std::error_code ec;
+    int moved = 0;
+    std::vector<Off> left;
+    for (auto& o : offs)
+    {
+        if (!match(o)) { left.push_back(o); continue; }
+        fs::path from = offDir() / P(o.rel), to = g_game / P(o.rel);
+        if (!fs::exists(from, ec)) continue;  // gone: nothing to put back
+        if (fs::exists(to, ec))
+        {
+            bad(o.rel + " is already in the game folder (a newer copy?). The switched-off one stays in " + u8(offDir()));
+            left.push_back(o);
+            continue;
+        }
+        fs::create_directories(to.parent_path(), ec);
+        fs::rename(from, to, ec);
+        if (ec) { bad("Couldn't move " + o.rel + " back: " + ec.message()); left.push_back(o); continue; }
+        removeEmptyParents(from.parent_path());
+        moved++;
+    }
+    offs = left;
+    return moved;
 }
 
 static void switchOff()
 {
-    if (!loadDisabled().empty()) { line(); line("Mods are already OFF."); return; }
     if (gameIsRunning()) { bad("GTA V is running. Close the game first."); return; }
-    std::vector<std::string> files = modFilesInGame();
-    if (files.empty()) { line(); line("No mods found in the game folder."); return; }
-    std::error_code ec;
-    fs::path off = dataDir() / L"Disabled";
-    std::string list;
-    int moved = 0;
-    for (auto& rel : files)
-    {
-        fs::path to = off / P(rel);
-        fs::create_directories(to.parent_path(), ec);
-        fs::rename(g_game / P(rel), to, ec);
-        if (ec) { bad("Couldn't move " + rel + ": " + ec.message()); continue; }
-        list += rel + "\n";
-        moved++;
-    }
-    writeFile(off / L"list.txt", list.data(), list.size());
-    good("Mods switched OFF (" + std::to_string(moved) + " files/folders put away). The game is back to normal.");
+    std::vector<ModEntry> mods = scanMods();
+    std::vector<Off> offs = loadOff();
+    int moved = 0, n = 0;
+    for (auto& m : mods)
+        if (m.on) { moved += disableMod(m, "all", offs); n++; }
+    saveOff(offs);
+    line();
+    if (n == 0) { line("No switched-on mods found in the game folder."); return; }
+    good("All mods switched OFF (" + std::to_string(n) + " mods, " + std::to_string(moved) + " files put away). The game is back to normal.");
     line("       Choose F again to switch them back on for story mode.");
 }
 
 static void switchOn()
 {
-    std::vector<std::string> files = loadDisabled();
-    if (files.empty()) { line(); line("Mods are already ON."); return; }
     if (gameIsRunning()) { bad("GTA V is running. Close the game first."); return; }
-    std::error_code ec;
-    fs::path off = dataDir() / L"Disabled";
-    std::string left;
-    int moved = 0;
-    for (auto& rel : files)
+    std::vector<Off> offs = loadOff();
+    int moved = enableWhere([](const Off& o) { return o.reason == "all"; }, offs);
+    saveOff(offs);
+    line();
+    good("Mods switched back ON (" + std::to_string(moved) + " files back in place). Have fun in story mode!");
+    if (!offs.empty()) line("       Mods you switched off one by one (option 5) stay off.");
+}
+
+// Option 5: every mod in the game folder, each one switchable on and off.
+static void manageMods()
+{
+    for (;;)
     {
-        fs::path to = g_game / P(rel);
-        if (fs::exists(to, ec))
+        std::vector<ModEntry> mods = scanMods();
+        line();
+        title("Mods in your game folder (" + u8(g_game) + ")");
+        if (mods.empty())
         {
-            bad(rel + " already exists in the game folder; the switched-off copy is still in " + u8(off));
-            left += rel + "\n";
+            line("  No mods found. (I look for .asi files, Script Hook V, ScriptHookVDotNet, the scripts");
+            line("  folder and the OpenIV \"mods\" folder.)");
+            return;
+        }
+        for (size_t i = 0; i < mods.size(); i++)
+        {
+            auto& m = mods[i];
+            std::string num = std::to_string(i + 1);
+            num.insert(0, num.size() < 2 ? " " : "");
+            color(m.on ? 10 : 8);
+            say("  " + num + "  " + (m.on ? "ON " : "OFF") + "  ");
+            color(7);
+            std::string extra = m.kind;
+            if (m.rels.size() > 1) extra += (extra.empty() ? "" : ", ") + std::to_string(m.rels.size()) + " files";
+            if (m.forOnline) extra += ", switched off with F";
+            line(m.name + (extra.empty() ? "" : "  (" + extra + ")"));
+        }
+        line();
+        line("  Type a number to switch that mod on/off, D + number for details (e.g. D3),");
+        std::string a = lower(ask("  A = all off, N = all on, Enter = back: "));
+        if (a.empty() || g_eof) return;
+        if (gameIsRunning()) { bad("GTA V is running. Close the game first."); continue; }
+        std::vector<Off> offs = loadOff();
+        if (a == "a")
+        {
+            int n = 0;
+            for (auto& m : mods)
+                if (m.on) { disableMod(m, "user", offs); n++; }
+            saveOff(offs);
+            good(std::to_string(n) + " mod(s) switched off.");
             continue;
         }
-        fs::create_directories(to.parent_path(), ec);
-        fs::rename(off / P(rel), to, ec);
-        if (ec) { bad("Couldn't move " + rel + " back: " + ec.message()); left += rel + "\n"; continue; }
-        moved++;
+        if (a == "n")
+        {
+            int moved = enableWhere([](const Off&) { return true; }, offs);
+            saveOff(offs);
+            good("Everything switched back on (" + std::to_string(moved) + " files).");
+            continue;
+        }
+        bool details = a[0] == 'd';
+        int k = atoi(a.c_str() + (details ? 1 : 0));
+        if (k < 1 || k > (int)mods.size()) continue;
+        ModEntry& m = mods[k - 1];
+        if (details)
+        {
+            listSome(m.name + (m.on ? " is ON. Its files:" : " is OFF. Its files (put away in " + u8(offDir()) + "):"), m.rels, 50);
+            pause();
+            continue;
+        }
+        if (m.on)
+        {
+            if (m.core && !askYes("     Other mods need " + m.name + ": with it off, they won't load either. Switch it off?", false)) continue;
+            int moved = disableMod(m, "user", offs);
+            saveOff(offs);
+            if (moved) good(m.name + " switched OFF.");
+        }
+        else
+        {
+            std::string name = m.name;
+            int moved = enableWhere([&](const Off& o) { return o.group == name; }, offs);
+            saveOff(offs);
+            if (moved) good(name + " switched ON.");
+        }
     }
-    writeFile(off / L"list.txt", left.data(), left.size());
-    good("Mods switched ON (" + std::to_string(moved) + " files/folders back in place). Have fun in story mode!");
 }
 
 static void showInstalled()
@@ -1635,21 +1930,10 @@ static void showInstalled()
             if (r.mod == m) files.push_back(r.rel + (r.backup.empty() ? "" : "  (replaced an older file, backed up)"));
         listSome(m + ":", files, 8);
     }
-    std::set<std::string> ours;
-    for (auto& r : recs) ours.insert(lower(r.rel));
-    std::vector<std::string> other;
-    std::error_code ec;
-    for (auto& e : fs::directory_iterator(g_game, ec))
-    {
-        std::string n = u8(e.path().filename());
-        if (lower(u8(e.path().extension())) == ".asi" && !ours.count(lower(n))) other.push_back(n);
-    }
-    if (!other.empty())
-    {
-        line();
-        listSome("Other .asi mods in the game folder (installed some other way):", other, 20);
-    }
-    if (!loadDisabled().empty()) warn("Mods are switched OFF right now.");
+    line();
+    line("  Option 5 lists every mod in the game folder, however it was installed, and switches");
+    line("  them on and off one at a time.");
+    if (allSwitchedOff()) warn("Mods are switched OFF right now (option F).");
 }
 
 static void getScriptHook()
@@ -1722,17 +2006,28 @@ static void status()
     title("  Silly Mod Installer  -  GTA V story-mode mods");
     title("=====================================================");
     line("  Game:   GTA V " + std::string(editionName(g_edition)) + "  " + u8(g_game));
-    bool off = !loadDisabled().empty();
-    if (off) warn("Mods are switched OFF (safe for GTA Online). Option F turns them back on.");
+    std::vector<Off> offs = loadOff();
+    auto isOff = [&](const char* name) {
+        for (auto& o : offs)
+            if (lower(o.rel) == name) return true;
+        return false;
+    };
+    if (allSwitchedOff()) warn("All mods are switched OFF (safe for GTA Online). Option F turns them back on.");
     else
     {
         if (hasSHV()) good("Script Hook V installed");
+        else if (isOff("scripthookv.dll")) warn("Script Hook V is switched off, so no .asi mods load (option 5)");
         else warn("Script Hook V is missing: most mods need it (option G)");
         if (hasLoader()) good("ASI loader installed");
+        else if (isOff("dinput8.dll")) warn("ASI loader (dinput8.dll) is switched off (option 5)");
         else warn("ASI loader (dinput8.dll) is missing: it comes with Script Hook V (option G)");
         if (hasSHVDN()) good("ScriptHookVDotNet installed");
+        else if (isOff("scripthookvdotnet.asi")) warn("ScriptHookVDotNet is switched off, so no script mods load (option 5)");
         else line("  [ ]  ScriptHookVDotNet not installed (only needed for .cs/.dll script mods)");
     }
+    int on = 0, offCount = 0;
+    for (auto& m : scanMods()) (m.on ? on : offCount)++;
+    line("  Mods in your game folder: " + std::to_string(on) + " on, " + std::to_string(offCount) + " off (option 5)");
     int waiting = 0;
     std::error_code ec;
     for (auto& e : fs::directory_iterator(g_inbox, ec))
@@ -1789,7 +2084,8 @@ int main()
             if (trainerEmbedded()) line("  2  Install / update the Silly Trainer (F6 vehicles, F7 characters)");
             line("  3  Show installed mods");
             line("  4  Remove (uninstall) a mod");
-            line("  F  Switch all mods OFF / ON  (switch OFF before playing GTA Online!)");
+            line("  5  Find every mod in the game folder and switch them on/off one by one");
+            line(allSwitchedOff() ? "  F  Switch all mods back ON" : "  F  Switch ALL mods OFF  (do this before playing GTA Online!)");
             line("  G  Get Script Hook V / ScriptHookVDotNet");
             line("  O  Open the \"Mods To Install\" folder");
             line("  P  Pick a different game folder");
@@ -1800,7 +2096,8 @@ int main()
             else if (a == "2" && trainerEmbedded()) installTrainer();
             else if (a == "3") showInstalled();
             else if (a == "4") uninstallMenu();
-            else if (a == "f") { if (loadDisabled().empty()) switchOff(); else switchOn(); }
+            else if (a == "5") { manageMods(); continue; }
+            else if (a == "f") { if (allSwitchedOff()) switchOn(); else switchOff(); }
             else if (a == "g") getScriptHook();
             else if (a == "o") ShellExecuteW(nullptr, L"open", g_inbox.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
             else if (a == "p") chooseGame(true);

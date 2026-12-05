@@ -41,9 +41,17 @@ HOW IT DECIDES WHERE FILES GO
 OTHER BUTTONS
   3  Show installed mods (and any other .asi mods it finds)
   4  Remove a mod: deletes its files and puts back anything it replaced
-  F  Switch ALL mods OFF (moves Script Hook V, the ASI loader, every .asi and the scripts
-     folder into GTA V\SillyModInstaller\Disabled). Do this before playing GTA Online.
-     Press F again to switch them back on for story mode.
+  5  MOD LIST: finds every mod already in your game folder, even ones you installed by
+     hand, and lets you switch each one ON or OFF. It finds:
+       Script Hook V + ASI loader, ScriptHookVDotNet, every .asi mod (with its .ini and its
+       data folder, e.g. Menyoo.asi + menyooStuff), every script in the scripts folder (with
+       its settings and folder), and OpenIV's "mods" folder.
+     Type a number to flip that mod, D + number to see its files, A = all off, N = all on.
+     A switched-off mod is moved, untouched, into GTA V\SillyModInstaller\Disabled, so the
+     game can't load it. Switching it on moves it back. Nothing is ever deleted.
+  F  Switch ALL mods OFF (same as above, for every mod). Do this before playing GTA Online.
+     Press F again to switch them back on for story mode. Mods you switched off one by
+     one in the mod list stay off.
   G  Get Script Hook V / ScriptHookVDotNet
   O  Open the "Mods To Install" folder
   P  Pick a different game folder (saved in SillyModInstaller.ini next to the .exe)

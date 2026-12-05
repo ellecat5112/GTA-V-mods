@@ -30,7 +30,8 @@ Pick a vehicle and it spawns with you in the driver's seat. **Vehicle settings**
 * **Sorts files automatically:** a folder holding an `.asi` (or Script Hook V / ScriptHookVDotNet) maps onto the game folder, `scripts` folders and loose `.cs`/script `.dll`s go to `GTA V\scripts`, and readmes, screenshots and SDK/sample folders are left out.
 * **Picks the right version:** if a download has several copies of the same mod ("Enhanced"/"Legacy", "Option A"/"Option B"), it scores each folder name against your edition. If that doesn't decide it, it asks you.
 * **Safe:** it shows what it will do and asks first. It never overwrites the game's own files and backs up anything it replaces. Every mod can be uninstalled, which puts the originals back. Game-file replacements (`.rpf`, `.ytd`, `.oiv`...) need OpenIV, so they're listed rather than installed.
-* **F switches every mod off** (Script Hook V, the ASI loader, every `.asi`, `scripts`) before GTA Online, and back on afterwards.
+* **5 is a mod list for everything already in the game folder**, including mods installed by hand. It finds Script Hook V, ScriptHookVDotNet, each `.asi` with its `.ini` and data folder, each script in `scripts` with its settings, and OpenIV's `mods` folder, and switches any of them on or off. Switched-off mods are moved, untouched, into `GTA V\SillyModInstaller\Disabled`.
+* **F switches every mod off** before GTA Online, and back on afterwards. Mods you switched off one by one stay off.
 * **2 installs the Silly Trainer**, which is built into the `.exe`. **G** opens the Script Hook V / ScriptHookVDotNet download pages (they can't be bundled).
 
 See `release/SillyModInstaller/SillyModInstaller-README.txt`. Source: `installer/SillyModInstaller.cpp`.
