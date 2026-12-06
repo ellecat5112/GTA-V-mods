@@ -27,6 +27,7 @@ WHAT'S IN IT
   F6 vehicles (paint, plate, extras under "Vehicle settings"):
   Kachow Race Car        red #95 stock car, sound horn, hold X while driving to boost
   Mystery Machine        teal-and-green 70s van, spooky horn, a dog and hippies ride along
+  Online Dealership      buy the online-only vehicles; they're delivered like a personal vehicle
   F7 characters:
   Franklin: Mouse Ears   ears on his head, with live position adjusting
   Michael: Ogre          Michael becomes an ogre who crashes cutscenes
@@ -34,6 +35,8 @@ WHAT'S IN IT
   Ninja Arts             anime ninja powers you equip like weapons (see below)
   Silly Radio            your own radio stations from folders of mp3 files (see below)
   Silly TV               your own TV channels from folders of mp4 files (see below)
+  Online: Businesses     buy online-style businesses that earn money (see below)
+  Online: My Character   your own created character as a 4th playable character (see below)
 
 NINJA ARTS (F7 > Ninja Arts: Shinobi Arsenal)
   Every ninja weapon is already in your inventory: open the weapon wheel (Tab), go to the
@@ -103,6 +106,33 @@ SILLY TV (F7 > Silly TV)
   Experimental: "Take over safehouse TVs" plays your channels when you sit and watch TV at home.
   Needs Windows' media features (built into normal Windows 10/11; "N" editions need the free
   Media Feature Pack). If a video won't play, its format isn't supported: H.264 mp4 is safest.
+
+ONLINE DEALERSHIP (F6 > Online Dealership)
+  Buy vehicles: every online-only vehicle your game has, by class. Select one twice to buy it
+  with the current character's cash (Michael, Franklin, Trevor or your own character).
+  My vehicles: everything you've bought. Pick one and it's delivered to the nearest road with
+  a "Personal Vehicle" blip (only one at a time, like online). If it's destroyed, request it
+  again for free. Aircraft are delivered with you in the seat, so use them somewhere open.
+  The game has no real prices for these, so prices are made up from class and performance.
+  Change "Price multiplier", or turn off "Pay with game money" to make everything free.
+
+ONLINE: BUSINESSES (F7 > Online: Businesses)
+  Yellow markers (and grey map blips) are businesses for sale. Stand in one and press E to buy
+  (press twice), or buy from the menu. Owned ones turn green and fill their safe with cash every
+  minute while you play, up to the safe's limit. Collect at the marker with E for all of it,
+  or from the menu ("Collect remotely") and your manager keeps 10%. Upgrades (+50% each, twice)
+  raise income and safe size. If a marker is in an awkward spot, stand where you want it and
+  use "Move entrance to where I'm standing". "Set waypoint" shows you where each one is.
+
+ONLINE: MY CHARACTER (F7 > Online: My Character (4th slot))
+  Your own created character, on the online body. Build them in Heritage, Face shape,
+  Hair & makeup and Clothes (switch to them first to see changes live; "Random outfit" helps).
+  "Switch to my character" fades out and swaps you in; "Switch back to the story" returns you
+  to the story character you left, where you left him. Your character has their own cash
+  (shown top right when it changes), their own weapons and their own place in the world, all
+  saved in SillyTrainer.ini. Use "Move money" to transfer cash with a story character.
+  They don't take part in the story: the character wheel is off while you play them, and if a
+  story mission starts you're switched back on the spot.
 
 YOUR OWN STUFF
   Sounds: make a folder SillyTrainer\Trevor\Sounds (or \Kachow\Sounds, \MysteryMachine\Sounds)

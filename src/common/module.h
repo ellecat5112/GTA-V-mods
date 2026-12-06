@@ -6,8 +6,9 @@
 #include "menu.h"
 #include <algorithm>
 
-// Which menu a module appears in: F6 garage (vehicles) or F7 cast (characters, everything else).
-enum class Category { Vehicle, Character };
+// Which menu a module appears in: F6 garage (Vehicle: a spawnable VehicleModule; Garage: any other
+// vehicle feature, shown as its own submenu in F6) or F7 cast (characters and everything else).
+enum class Category { Vehicle, Character, Garage };
 
 struct Module
 {

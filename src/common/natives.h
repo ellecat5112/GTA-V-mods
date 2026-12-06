@@ -170,3 +170,51 @@ inline void REQUEST_NAMED_PTFX_ASSET(const char* fxName) { return invoke<void>(0
 inline BOOL HAS_NAMED_PTFX_ASSET_LOADED(const char* fxName) { return invoke<BOOL>(0x8702416E512EC454ULL, fxName); }
 inline void USE_PARTICLE_FX_ASSET(const char* name) { return invoke<void>(0x6C38AF3693A69A91ULL, name); }
 inline BOOL START_PARTICLE_FX_NON_LOOPED_AT_COORD(const char* effectName, float xPos, float yPos, float zPos, float xRot, float yRot, float zRot, float scale, BOOL xAxis, BOOL yAxis, BOOL zAxis) { return invoke<BOOL>(0x25129531F77B9ED3ULL, effectName, xPos, yPos, zPos, xRot, yRot, zRot, scale, xAxis, yAxis, zAxis); }
+inline BOOL STAT_GET_INT(Hash statHash, int* outValue, int p2) { return invoke<BOOL>(0x767FBC2AC802EF3DULL, statHash, outValue, p2); }
+inline BOOL STAT_SET_INT(Hash statName, int value, BOOL save) { return invoke<BOOL>(0xB3271D7AB655B441ULL, statName, value, save); }
+inline BOOL GET_CLOSEST_VEHICLE_NODE_WITH_HEADING(float x, float y, float z, Vector3* outPosition, float* outHeading, int nodeType, float p6, float p7) { return invoke<BOOL>(0xFF071FB798B803B0ULL, x, y, z, outPosition, outHeading, nodeType, p6, p7); }
+inline int ADD_BLIP_FOR_ENTITY(int entity) { return invoke<int>(0x5CDE92C702A8FCE7ULL, entity); }
+inline int ADD_BLIP_FOR_COORD(float x, float y, float z) { return invoke<int>(0x5A039BB0BCA604B6ULL, x, y, z); }
+inline void SET_BLIP_SPRITE(int blip, int spriteId) { return invoke<void>(0xDF735600A4696DAFULL, blip, spriteId); }
+inline void SET_BLIP_COLOUR(int blip, int color) { return invoke<void>(0x03D7FB09E75D6B7EULL, blip, color); }
+inline void SET_BLIP_AS_SHORT_RANGE(int blip, BOOL toggle) { return invoke<void>(0xBE8BE4FE60E27B72ULL, blip, toggle); }
+inline void SET_BLIP_SCALE(int blip, float scale) { return invoke<void>(0xD38744167B2FA257ULL, blip, scale); }
+inline void BEGIN_TEXT_COMMAND_SET_BLIP_NAME(const char* textLabel) { return invoke<void>(0xF9113A30DE5C6670ULL, textLabel); }
+inline void END_TEXT_COMMAND_SET_BLIP_NAME(int blip) { return invoke<void>(0xBC38B49BCB83BC9BULL, blip); }
+inline void REMOVE_BLIP(int* blip) { return invoke<void>(0x86A652570E5F25DDULL, blip); }
+inline BOOL DOES_BLIP_EXIST(int blip) { return invoke<BOOL>(0xA6DB27D19ECBB7DAULL, blip); }
+inline void DRAW_MARKER(int type, float posX, float posY, float posZ, float dirX, float dirY, float dirZ, float rotX, float rotY, float rotZ, float scaleX, float scaleY, float scaleZ, int red, int green, int blue, int alpha, BOOL bobUpAndDown, BOOL faceCamera, int rotationOrder, BOOL rotate, const char* textureDict, const char* textureName, BOOL invert) { return invoke<void>(0x28477EC23D892089ULL, type, posX, posY, posZ, dirX, dirY, dirZ, rotX, rotY, rotZ, scaleX, scaleY, scaleZ, red, green, blue, alpha, bobUpAndDown, faceCamera, rotationOrder, rotate, textureDict, textureName, invert); }
+inline void BEGIN_TEXT_COMMAND_DISPLAY_HELP(const char* inputType) { return invoke<void>(0x8509B634FBE7DA11ULL, inputType); }
+inline void END_TEXT_COMMAND_DISPLAY_HELP(int p0, BOOL loop, BOOL beep, int shape) { return invoke<void>(0x238FFE5C7B0498A6ULL, p0, loop, beep, shape); }
+inline void SET_NEW_WAYPOINT(float x, float y) { return invoke<void>(0xFE43368D2AA4F2FCULL, x, y); }
+inline void SET_PED_HEAD_BLEND_DATA(int ped, int shapeFirstID, int shapeSecondID, int shapeThirdID, int skinFirstID, int skinSecondID, int skinThirdID, float shapeMix, float skinMix, float thirdMix, BOOL isParent) { return invoke<void>(0x9414E18B9434C2FEULL, ped, shapeFirstID, shapeSecondID, shapeThirdID, skinFirstID, skinSecondID, skinThirdID, shapeMix, skinMix, thirdMix, isParent); }
+inline void SET_PED_MICRO_MORPH(int ped, int index, float scale) { return invoke<void>(0x71A5C1DBA060049EULL, ped, index, scale); }
+inline void SET_PED_HEAD_OVERLAY(int ped, int overlayID, int index, float opacity) { return invoke<void>(0x48F44967FA05CC1EULL, ped, overlayID, index, opacity); }
+inline void SET_PED_HEAD_OVERLAY_TINT(int ped, int overlayID, int colorType, int colorID, int secondColorID) { return invoke<void>(0x497BF74A7B9CB952ULL, ped, overlayID, colorType, colorID, secondColorID); }
+inline void SET_PED_HAIR_TINT(int ped, int colorID, int highlightColorID) { return invoke<void>(0x4CFFC65454C93A49ULL, ped, colorID, highlightColorID); }
+inline void SET_HEAD_BLEND_EYE_COLOR(int ped, int index) { return invoke<void>(0x50B56988B170AFDFULL, ped, index); }
+inline void SET_PED_COMPONENT_VARIATION(int ped, int componentId, int drawableId, int textureId, int paletteId) { return invoke<void>(0x262B14F48D29DE80ULL, ped, componentId, drawableId, textureId, paletteId); }
+inline void SET_PED_PROP_INDEX(int ped, int componentId, int drawableId, int TextureId, BOOL attach, int p5) { return invoke<void>(0x93376B65A266EB5FULL, ped, componentId, drawableId, TextureId, attach, p5); }
+inline void CLEAR_PED_PROP(int ped, int propId, int p2) { return invoke<void>(0x0943E5B8E078E76EULL, ped, propId, p2); }
+inline int GET_NUMBER_OF_PED_DRAWABLE_VARIATIONS(int ped, int componentId) { return invoke<int>(0x27561561732A7842ULL, ped, componentId); }
+inline int GET_NUMBER_OF_PED_TEXTURE_VARIATIONS(int ped, int componentId, int drawableId) { return invoke<int>(0x8F7156A3142A6BADULL, ped, componentId, drawableId); }
+inline int GET_NUMBER_OF_PED_PROP_DRAWABLE_VARIATIONS(int ped, int propId) { return invoke<int>(0x5FAF9754E789FB47ULL, ped, propId); }
+inline int GET_NUMBER_OF_PED_PROP_TEXTURE_VARIATIONS(int ped, int propId, int drawableId) { return invoke<int>(0xA6E7F1CEB523E171ULL, ped, propId, drawableId); }
+inline void DO_SCREEN_FADE_OUT(int duration) { return invoke<void>(0x891B5B39AC6302AFULL, duration); }
+inline void DO_SCREEN_FADE_IN(int duration) { return invoke<void>(0xD4E8E24955024033ULL, duration); }
+inline BOOL IS_SCREEN_FADED_OUT() { return invoke<BOOL>(0xB16FCE9DDC7BA182ULL); }
+inline void REQUEST_COLLISION_AT_COORD(float x, float y, float z) { return invoke<void>(0x07503F7948F491A7ULL, x, y, z); }
+inline BOOL HAS_COLLISION_LOADED_AROUND_ENTITY(int entity) { return invoke<BOOL>(0xE9676F61BC0B3321ULL, entity); }
+inline void SET_PED_ARMOUR(int ped, int amount) { return invoke<void>(0xCEA04D83135264CCULL, ped, amount); }
+inline int GET_PED_ARMOUR(int ped) { return invoke<int>(0x9483AF821605B1D8ULL, ped); }
+inline void REMOVE_ALL_PED_WEAPONS(int ped, BOOL p1) { return invoke<void>(0xF25DF915FA38C5F3ULL, ped, p1); }
+inline BOOL IS_PLAYER_DEAD(int player) { return invoke<BOOL>(0x424D4687FA1E5652ULL, player); }
+inline BOOL IS_THIS_MODEL_A_PLANE(Hash model) { return invoke<BOOL>(0xA0948AB42D7BA0DEULL, model); }
+inline BOOL IS_THIS_MODEL_A_HELI(Hash model) { return invoke<BOOL>(0xDCE4334788AF94EAULL, model); }
+inline BOOL IS_THIS_MODEL_A_BOAT(Hash model) { return invoke<BOOL>(0x45A9187928F4B9E3ULL, model); }
+inline void CLEAR_PED_TASKS_IMMEDIATELY(int ped) { return invoke<void>(0xAAA34F8A7CB32098ULL, ped); }
+inline int GET_PED_DRAWABLE_VARIATION(int ped, int componentId) { return invoke<int>(0x67F3780DD425D4FCULL, ped, componentId); }
+inline int GET_PED_TEXTURE_VARIATION(int ped, int componentId) { return invoke<int>(0x04A355E041E004E6ULL, ped, componentId); }
+inline int GET_PED_PALETTE_VARIATION(int ped, int componentId) { return invoke<int>(0xE3DD5F2A84B42281ULL, ped, componentId); }
+inline int GET_PED_PROP_INDEX(int ped, int componentId, int p2) { return invoke<int>(0x898CC20EA75BACD8ULL, ped, componentId, p2); }
+inline int GET_PED_PROP_TEXTURE_INDEX(int ped, int componentId) { return invoke<int>(0xE131A28626F81AB2ULL, ped, componentId); }

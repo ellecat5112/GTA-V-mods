@@ -65,9 +65,11 @@ static void ScriptMain()
     wheelLoad();  // after the modules have registered their weapons
 
     std::vector<VehicleModule*> vehicles;
+    std::vector<Module*> garageExtras;
     for (Module* m : mods)
     {
         if (m->category() == Category::Vehicle) vehicles.push_back(static_cast<VehicleModule*>(m));
+        else if (m->category() == Category::Garage) garageExtras.push_back(m);
         else m->buildMenu(g_castRoot.submenu(m->title(), m->description()));
     }
     wheelBuildMenu(g_castRoot.submenu("Weapon wheel", "Modded weapons in the handgun section of the weapon wheel."));
@@ -75,6 +77,7 @@ static void ScriptMain()
     // Garage: the main list is "which vehicle do you want?"; settings live one level down.
     for (VehicleModule* v : vehicles)
         g_garageRoot.action(v->title(), [v] { v->spawn(); }, v->description());
+    for (Module* m : garageExtras) m->buildMenu(g_garageRoot.submenu(m->title(), m->description()));
     Menu& settings = g_garageRoot.submenu("Vehicle settings", "Paint, plate, extras and more for each vehicle.");
     for (VehicleModule* v : vehicles) v->buildMenu(settings.submenu(v->title(), v->description()));
     g_garageRoot.action("Delete all my spawned vehicles", [vehicles] { for (VehicleModule* v : vehicles) v->despawn(); });

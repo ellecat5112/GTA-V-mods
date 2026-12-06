@@ -9,6 +9,7 @@ Pick a vehicle and it spawns with you in the driver's seat. **Vehicle settings**
 |---|---|
 | Kachow Race Car | A red #95 stock car with a sound-effect horn and a speed boost (hold X while driving) |
 | Mystery Machine | A teal-and-green 70s van with a spooky sound horn. A dog rides shotgun and hippies fill the back seats, and they follow you around |
+| Online Dealership | Buy the ~580 online-only (DLC) vehicles with the current character's money, sorted by class. Bought vehicles are yours: any of them can be delivered to the nearest road as your personal vehicle, with a map blip. Prices are invented (scale them, or turn paying off). |
 
 ### F7: Silly Cast (characters and powers)
 
@@ -19,6 +20,8 @@ Pick a vehicle and it spawns with you in the driver's seat. **Vehicle settings**
 | Trevor: 8-Bit Voice | Trevor's voice lines are cut off and replaced with 8-bit sound effects |
 | Ninja Arts: Shinobi Arsenal | Anime ninja powers in the **handgun section of the weapon wheel**. There are ninja tools (kunai, shuriken, katana), five elemental scrolls (Fire, Water, Lightning, Wind, Earth) and five Kekkei Genkai rings (Sharingan, Rinnegan, Wood, Ice, Lava), with 5 jutsu each. **Attack** casts, **Reload** picks the next jutsu, the **mouse wheel** picks the next weapon. |
 | Silly Radio: Custom Stations | Your own radio stations: one folder of mp3s per station in `SillyTrainer\Radio`. In a car they come after the last game station when you press "next station". They shuffle, tune in mid-song and show the song name. |
+| Online: Businesses | Twelve online-style businesses (nightclub, car wash, weed dispensary, auto shop, arcade, office, hangar, meth lab, cocaine lockup, counterfeit cash, bunker...) on the map. Buy one at its marker or from the menu; it fills a safe with cash every minute. Collect at the marker with **E**, or remotely for a 10% cut. Upgrades raise income. |
+| Online: My Character (4th slot) | Your own created character as a fourth playable character: the online body with a character creator (parents, face shape, hair, beard, makeup, clothes, props). Switch to it and back from the menu. It keeps its own wallet, weapons and spot in the world. Story missions switch you back. |
 | Silly TV: Custom Channels | Your own TV channels: one folder of mp4s per channel in `SillyTrainer\TV`. Watch full screen (A/D to change channel) or in a corner while you play. The game needs to be in Borderless or Windowed mode. |
 
 **Weapon wheel:** GTA V can't add brand-new wheel entries without an add-on weapon pack, which means custom models and archive edits, so it wouldn't be drag-and-drop. Instead each modded weapon borrows a handgun you're unlikely to use: Perico Pistol, Navy Revolver and other online-only guns first. While that gun is selected it's hidden, never fires, and the modded weapon takes over. The ordinary Pistol, Combat Pistol, AP Pistol, Pistol .50, Heavy Pistol, Up-n-Atomizer and Stun Gun are never borrowed. The list is `[WeaponWheel] Handguns` in the `.ini`, and **F7 > Weapon wheel** can turn it off.
