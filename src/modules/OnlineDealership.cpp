@@ -6,6 +6,8 @@
 #include "../common/vehicle_catalog.h"
 #include <set>
 
+struct WaterSpot { const char* name; Vec3 pos; };
+
 class OnlineDealership : public Module
 {
     struct Listing { Menu* menu; size_t item; int car; };
@@ -116,6 +118,11 @@ class OnlineDealership : public Module
         Vec3 f = toVec(GET_ENTITY_FORWARD_VECTOR(me));
         float heading = GET_ENTITY_HEADING(me);
         bool air = IS_THIS_MODEL_A_PLANE(model) || IS_THIS_MODEL_A_HELI(model);
+        if (IS_THIS_MODEL_A_BOAT(model) || std::string(CATALOG_CLASSES[CATALOG[car].cls]) == "Boats & Submarines")
+        {
+            deliverByWater(car, model, p);
+            return;
+        }
         Vec3 at{ p.x + f.x * (air ? 14.0f : 5.0f), p.y + f.y * (air ? 14.0f : 5.0f), p.z + (air ? 1.0f : 0.0f) };
 
         Vector3 node{};
@@ -147,6 +154,26 @@ class OnlineDealership : public Module
         }
         if (deliverInto || air) SET_PED_INTO_VEHICLE(me, pv, -1);
         notify(std::string("Your ~b~") + CATALOG[car].name + "~s~ has been delivered.");
+    }
+
+    // Boats and submarines go to the nearest stretch of open water.
+    void deliverByWater(int car, Hash model, Vec3 from)
+    {
+        static const WaterSpot WATER[] = {
+            { "off Del Perro beach", { -1950.0f, -1300.0f, 0.5f } }, { "off the Port of Los Santos", { 600.0f, -3600.0f, 0.5f } },
+            { "on the Alamo Sea", { 1300.0f, 4050.0f, 31.0f } }, { "off Paleto Bay", { -350.0f, 6750.0f, 0.5f } },
+            { "off Chumash", { -3350.0f, 700.0f, 0.5f } },
+        };
+        const WaterSpot* best = &WATER[0];
+        for (const WaterSpot& w : WATER) if (dist2d(w.pos, from) < dist2d(best->pos, from)) best = &w;
+        pv = CREATE_VEHICLE(model, best->pos.x, best->pos.y, best->pos.z, 0.0f, FALSE, TRUE, FALSE);
+        SET_MODEL_AS_NO_LONGER_NEEDED(model);
+        if (!exists(pv)) { pv = 0; notify("~r~The delivery failed."); return; }
+        pvCar = car;
+        SET_VEHICLE_HAS_BEEN_OWNED_BY_PLAYER(pv, TRUE);
+        if (deliverInto) SET_PED_INTO_VEHICLE(PLAYER_PED_ID(), pv, -1);
+        else SET_NEW_WAYPOINT(best->pos.x, best->pos.y);
+        notify(std::string("Your ~b~") + CATALOG[car].name + "~s~ is waiting " + best->name + (deliverInto ? "." : ". Waypoint set."));
     }
 
     void sell()
@@ -231,9 +258,10 @@ public:
         if ((inside || !showBlip) && pvBlip) removeBlip(pvBlip);
         else if (!inside && showBlip && !pvBlip)
         {
-            // radar_helicopter, radar_player_plane, radar_gang_vehicle_bikers, radar_gang_vehicle (the online PV icon)
+            // radar_helicopter, radar_player_plane, radar_player_boat, radar_gang_vehicle_bikers, radar_gang_vehicle (the online PV icon)
             Hash m = GET_ENTITY_MODEL(pv);
-            int sprite = IS_THIS_MODEL_A_HELI(m) ? 64 : IS_THIS_MODEL_A_PLANE(m) ? 423 : CATALOG[pvCar].cls == 9 ? 226 : 225;
+            int sprite = IS_THIS_MODEL_A_HELI(m) ? 64 : IS_THIS_MODEL_A_PLANE(m) ? 423 : IS_THIS_MODEL_A_BOAT(m) ? 427
+                       : std::string(CATALOG_CLASSES[CATALOG[pvCar].cls]) == "Motorcycles" ? 226 : 225;
             pvBlip = addBlip(0, 0, 0, pv, sprite, 3, "Personal Vehicle", false);
         }
     }

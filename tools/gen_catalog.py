@@ -19,8 +19,14 @@ CLASSES = [
     ("UTILITY", "Utility", 300_000), ("COMMERCIAL", "Commercial", 350_000), ("INDUSTRIAL", "Industrial", 400_000),
     ("SERVICE", "Service", 250_000), ("EMERGENCY", "Emergency", 500_000), ("MILITARY", "Military", 2_600_000),
     ("CYCLE", "Cycles", 15_000), ("HELICOPTER", "Helicopters", 1_900_000), ("PLANE", "Planes", 2_400_000),
+    ("BOAT", "Boats & Submarines", 300_000),
 ]
-SKIP_TYPES = {"TRAILER", "TRAIN", "SUBMARINE", "SUBMARINECAR", "BOAT"}
+SKIP_TYPES = {"TRAILER", "TRAIN"}
+# A few flagship toys get a fixed price.
+FIXED = {"kosatka": 2_200_000, "oppressor2": 3_890_000, "deluxo": 4_720_000, "toreador": 3_670_000,
+         "stromberg": 3_185_000, "scramjet": 4_628_000,
+         "toro": 1_750_000, "toro2": 1_750_000, "longfin": 2_125_000, "tug": 1_250_000, "patrolboat": 2_300_000,
+         "avisa": 1_500_000, "dinghy5": 1_600_000}
 SP_DLCS = {"TitleUpdate", "spupgrade"}
 
 
@@ -59,6 +65,7 @@ def main(path):
             p *= 1.3
         p *= 0.9 + 0.2 * (zlib.crc32(v["Name"].lower().encode()) % 1000) / 1000  # a little variety
         price = max(5000, int(round(p / 5000)) * 5000)
+        price = FIXED.get(v["Name"].lower(), price)
         out_rows.append((order[v["Class"]], label.lower(), v["Name"].lower(), label, price))
     out_rows.sort()
 

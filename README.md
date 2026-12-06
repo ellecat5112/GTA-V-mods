@@ -9,7 +9,7 @@ Pick a vehicle and it spawns with you in the driver's seat. **Vehicle settings**
 |---|---|
 | Kachow Race Car | A red #95 stock car with a sound-effect horn and a speed boost (hold X while driving) |
 | Mystery Machine | A teal-and-green 70s van with a spooky sound horn. A dog rides shotgun and hippies fill the back seats, and they follow you around |
-| Online Dealership | Buy the ~580 online-only (DLC) vehicles with the current character's money, sorted by class. Bought vehicles are yours: any of them can be delivered to the nearest road as your personal vehicle, with a map blip. Prices are invented (scale them, or turn paying off). |
+| Online Dealership | Buy the ~600 online-only (DLC) vehicles, including boats and the Kosatka submarine (delivered to the nearest open water), with the current character's money, sorted by class. Bought vehicles are yours: any of them can be delivered to the nearest road as your personal vehicle, with a map blip. Prices are invented (scale them, or turn paying off). |
 
 ### F7: Silly Cast (characters and powers)
 
@@ -21,6 +21,9 @@ Pick a vehicle and it spawns with you in the driver's seat. **Vehicle settings**
 | Ninja Arts: Shinobi Arsenal | Anime ninja powers in the **handgun section of the weapon wheel**. There are ninja tools (kunai, shuriken, katana), five elemental scrolls (Fire, Water, Lightning, Wind, Earth) and five Kekkei Genkai rings (Sharingan, Rinnegan, Wood, Ice, Lava), with 5 jutsu each. **Attack** casts, **Reload** picks the next jutsu, the **mouse wheel** picks the next weapon. |
 | Silly Radio: Custom Stations | Your own radio stations: one folder of mp3s per station in `SillyTrainer\Radio`. In a car they come after the last game station when you press "next station". They shuffle, tune in mid-song and show the song name. |
 | Online: Businesses | Twelve online-style businesses (nightclub, car wash, weed dispensary, auto shop, arcade, office, hangar, meth lab, cocaine lockup, counterfeit cash, bunker...) on the map. Buy one at its marker or from the menu; it fills a safe with cash every minute. Collect at the marker with **E**, or remotely for a 10% cut. Upgrades raise income. |
+| Online: Properties | 25 properties, from a park bench and a cot at the rescue mission, through motels, apartments and Vinewood Hills houses, to mansions, the Maze Bank sky penthouse and the Presidential Residence, plus a super yacht and an aircraft carrier. Rest at the door (E) to sleep, heal and get armour by tier, fast travel home, and use homes as heist drop-offs. |
+| Online: Heists | Free-to-play heists: Fleeca, Jewel Store, Paleto, Pacific Standard, armored truck, supercar contract, cargo raid, Humane Labs. Crack the vault (hold E), steal the vehicle or grab the cargo past armed guards, lose the cops, and get paid when you reach the drop-off: a hideout or one of your properties. |
+| Online: Criminal Enterprises | Buy Simeon's dealership: steal cars to stock the showroom, they sell over time, or deliver one to a client. Run a drug cartel from a hacienda: buy or steal supplies, the lab makes product, and sell runs pay at the drop-off. |
 | Online: My Character (4th slot) | Your own created character as a fourth playable character: the online body with a character creator (parents, face shape, hair, beard, makeup, clothes, props). Switch to it and back from the menu. It keeps its own wallet, weapons and spot in the world. Story missions switch you back. |
 | Silly TV: Custom Channels | Your own TV channels: one folder of mp4s per channel in `SillyTrainer\TV`. Watch full screen (A/D to change channel) or in a corner while you play. The game needs to be in Borderless or Windowed mode. |
 

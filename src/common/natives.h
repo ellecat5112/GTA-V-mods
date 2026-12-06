@@ -218,3 +218,20 @@ inline int GET_PED_TEXTURE_VARIATION(int ped, int componentId) { return invoke<i
 inline int GET_PED_PALETTE_VARIATION(int ped, int componentId) { return invoke<int>(0xE3DD5F2A84B42281ULL, ped, componentId); }
 inline int GET_PED_PROP_INDEX(int ped, int componentId, int p2) { return invoke<int>(0x898CC20EA75BACD8ULL, ped, componentId, p2); }
 inline int GET_PED_PROP_TEXTURE_INDEX(int ped, int componentId) { return invoke<int>(0xE131A28626F81AB2ULL, ped, componentId); }
+inline void ON_ENTER_MP() { return invoke<void>(0x0888C3502DBBEEF5ULL); }
+inline void REQUEST_IPL(const char* iplName) { return invoke<void>(0x41B4893843BBDB74ULL, iplName); }
+inline BOOL IS_IPL_ACTIVE(const char* iplName) { return invoke<BOOL>(0x88A741E44A2B3495ULL, iplName); }
+inline void SET_CLOCK_TIME(int hour, int minute, int second) { return invoke<void>(0x47C3B5848C3E45D8ULL, hour, minute, second); }
+inline void ADD_TO_CLOCK_TIME(int hours, int minutes, int seconds) { return invoke<void>(0xD716F30D8C8980E2ULL, hours, minutes, seconds); }
+inline int GET_CLOCK_HOURS() { return invoke<int>(0x25223CA6B4D20B7FULL); }
+inline void SET_BLIP_ROUTE(int blip, BOOL enabled) { return invoke<void>(0x4F7D8A9BFB0B43E9ULL, blip, enabled); }
+inline void SET_BLIP_ROUTE_COLOUR(int blip, int colour) { return invoke<void>(0x837155CD2F63DA09ULL, blip, colour); }
+inline void SET_PLAYER_WANTED_LEVEL(int player, int wantedLevel, BOOL disableNoMission) { return invoke<void>(0x39FF19C64EF7DA5BULL, player, wantedLevel, disableNoMission); }
+inline void SET_PLAYER_WANTED_LEVEL_NOW(int player, BOOL p1) { return invoke<void>(0xE0A7D1E497FFCD6FULL, player, p1); }
+inline void SET_PED_RELATIONSHIP_GROUP_HASH(int ped, Hash hash) { return invoke<void>(0xC80A74AC829DDD92ULL, ped, hash); }
+inline void SET_ENTITY_AS_NO_LONGER_NEEDED(int* entity) { return invoke<void>(0xB736A491E64A32CFULL, entity); }
+inline float GET_VEHICLE_BODY_HEALTH(int vehicle) { return invoke<float>(0xF271147EB7B40F12ULL, vehicle); }
+inline void SET_PED_ACCURACY(int ped, int accuracy) { return invoke<void>(0x7AEFB85C1D49DEB6ULL, ped, accuracy); }
+inline float GET_ENTITY_SPEED(int entity) { return invoke<float>(0xD5037BA82E12416FULL, entity); }
+inline void SET_VEHICLE_DOORS_LOCKED(int vehicle, int doorLockStatus) { return invoke<void>(0xB664292EAECF7FA6ULL, vehicle, doorLockStatus); }
+inline void SET_PED_DROPS_WEAPONS_WHEN_DEAD(int ped, BOOL toggle) { return invoke<void>(0x476AE72C1D19D1A8ULL, ped, toggle); }

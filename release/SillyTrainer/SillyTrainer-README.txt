@@ -37,6 +37,9 @@ WHAT'S IN IT
   Silly TV               your own TV channels from folders of mp4 files (see below)
   Online: Businesses     buy online-style businesses that earn money (see below)
   Online: My Character   your own created character as a 4th playable character (see below)
+  Online: Properties     homes from a park bench to the Presidential Residence, yacht, carrier
+  Online: Heists         free-to-play heists, paid at the drop-off (see below)
+  Online: Criminal Ent.  Simeon's dealership and a drug cartel (see below)
 
 NINJA ARTS (F7 > Ninja Arts: Shinobi Arsenal)
   Every ninja weapon is already in your inventory: open the weapon wheel (Tab), go to the
@@ -113,7 +116,8 @@ ONLINE DEALERSHIP (F6 > Online Dealership)
   My vehicles: everything you've bought. Pick one and it's delivered to the nearest road with
   a "Personal Vehicle" blip (only one at a time, like online). If it's destroyed, request it
   again for free. Aircraft are delivered with you in the seat, so use them somewhere open.
-  The game has no real prices for these, so prices are made up from class and performance.
+  Boats and submarines (including the Kosatka) wait on the nearest open water, with a waypoint.
+  The game has no real prices for most of these, so prices are made up from class and performance.
   Change "Price multiplier", or turn off "Pay with game money" to make everything free.
 
 ONLINE: BUSINESSES (F7 > Online: Businesses)
@@ -133,6 +137,36 @@ ONLINE: MY CHARACTER (F7 > Online: My Character (4th slot))
   saved in SillyTrainer.ini. Use "Move money" to transfer cash with a story character.
   They don't take part in the story: the character wheel is off while you play them, and if a
   story mission starts you're switched back on the spot.
+
+ONLINE: PROPERTIES (F7 > Online: Properties)
+  Buy property > pick a tier: Rock bottom (park bench, rescue mission cot, cardboard box),
+  Motels & trailers, Apartments, Houses, Mansions, Ultra-luxury (Maze Bank sky penthouse, the
+  Presidential Residence, the Super Yacht, the Aircraft Carrier). Select twice to buy.
+  Owned homes get a map blip and a blue marker at the door: press E there to rest (time passes,
+  you heal, and better homes give armour). Each property's menu has fast travel and selling.
+  Owned homes also count as heist drop-offs ("return to base").
+  Yacht and carrier: these are online map pieces. Owning one loads the online map additions into
+  story mode (turn that off with "Load online map for yacht/carrier"). Experimental.
+  The doors are placed from map coordinates; if one is awkward, stand where you want it and use
+  "Move the door to where I'm standing".
+
+ONLINE: HEISTS (F7 > Online: Heists)
+  Start a heist and follow the yellow route. Banks and the jewel store: stand in the vault
+  marker and hold E until the bar fills (the alarm goes off). Armored truck / supercar: steal
+  the vehicle (guards shoot back; the less damage, the more it pays). Cargo / Humane Labs: grab
+  the crate. Then lose the cops and drive to the drop-off: the cash is paid when you get there.
+  Dying or losing the vehicle fails the job. "Call off the current job" cancels it.
+  Payout multiplier and an optional online-style crew cut are in the menu.
+
+ONLINE: CRIMINAL ENTERPRISES (F7 > Online: Criminal Enterprises)
+  Simeon's Dealership: buy Premium Deluxe Motorsport. "Source a car" = steal a high-end car and
+  bring it to the showroom. Stocked cars sell by themselves every few minutes into the safe
+  (collect at the showroom marker with E, or remotely for a cut). "Premium delivery" = drive a
+  stocked car to a client for double the price.
+  The Cartel: buy the hacienda. Buy supplies, or steal a supply truck for free. The lab turns
+  supplies into product while you play (lab upgrades make it faster). "Sell run" = drive the
+  loaded van to the buyers, paid at the drop-off; fail it and half the product comes back.
+  Street dealers sell instantly for half price.
 
 YOUR OWN STUFF
   Sounds: make a folder SillyTrainer\Trevor\Sounds (or \Kachow\Sounds, \MysteryMachine\Sounds)
