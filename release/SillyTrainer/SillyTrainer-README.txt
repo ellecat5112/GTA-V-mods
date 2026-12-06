@@ -17,7 +17,7 @@ on/off toggles. The trainer shows a warning on startup if it finds any.
 
 MENU CONTROLS
   F6                 Silly Garage: pick a vehicle to spawn (settings save when it closes)
-  F7                 Silly Cast: character mods and Ninja Arts
+  F7                 Silly Cast: character mods, Ninja Arts and Cursed Techniques
   Arrow keys/NumPad  move, change values
   Enter / NumPad5    select
   Backspace/NumPad0  back
@@ -33,6 +33,7 @@ WHAT'S IN IT
   Michael: Ogre          Michael becomes an ogre who crashes cutscenes
   Trevor: 8-Bit Voice    his voice lines become 8-bit sound effects
   Ninja Arts             anime ninja powers you equip like weapons (see below)
+  Jujutsu                24 Jujutsu Kaisen characters' techniques, equipped like weapons (below)
   Silly Radio            your own radio stations from folders of mp3 files (see below)
   Silly TV               your own TV channels from folders of mp4 files (see below)
   Online: Businesses     buy online-style businesses that earn money (see below)
@@ -71,12 +72,68 @@ NINJA ARTS (F7 > Ninja Arts: Shinobi Arsenal)
   "Clean up all jutsu effects" removes walls, trees, fires and clones and unfreezes people.
   If something you're holding sits wrong in your hand, fix it live under "Hand props".
 
+JUJUTSU: CURSED TECHNIQUES (F7 > Jujutsu: Cursed Techniques)
+  24 sorcerers and curses, 8 from each Jujutsu Kaisen continuity, 5 moves each. They're
+  standalone items behind Fists in the weapon wheel, after the ninja weapons (left/right there
+  jumps straight to JJK 0, Jujutsu Kaisen or Modulo), or pick one from the menu. Same controls
+  as Ninja Arts: Attack = use the move, Reload = next move, mouse wheel = next character.
+  The bar is cursed energy. Domain expansions tint the screen and draw their edge on the ground:
+  anyone inside gets hit every second until the domain collapses. One domain at a time.
+  Jujutsu Kaisen 0:
+    Yuta Okkotsu     Katana Slash, Copied Cursed Speech: Don't Move, Rika: Manifest (ally),
+                     Reverse Cursed Technique (heal), Pure Love Cannon
+    Rika Orimoto     Grasp, Rampage, Cursed Scream, Crushing Embrace, Queen of Curses
+    Maki Zen'in      Playful Cloud Combo, Polearm Sweep, Cursed Tool Throw, Heavenly Restriction,
+                     Split Soul Katana (no cursed energy: all free, cooldowns only)
+    Toge Inumaki     Don't Move, Blast Away, Sleep, Crush, Twist
+    Panda            Panda Punch, Drumming Beat, Gorilla Core, Bear Hug, Ground Slam
+    Suguru Geto      Cursed Spirit Manipulation (allies), Rainbow Dragon, Swarm Curse,
+                     Absorb Curse (refill), Maximum: Uzumaki
+    Satoru Gojo      Infinity, Lapse: Blue, Reversal: Red, Hollow Technique: Purple,
+                     Domain Expansion: Unlimited Void (everyone inside frozen)
+    Miguel Oduol     Black Rope Lash, Black Rope Bind, Technique Unravel, Ritual Dance,
+                     Rope Whirlwind
+  Jujutsu Kaisen:
+    Yuji Itadori     Divergent Fist, Black Flash, Manji Kick, Piercing Blood, Superhuman Sprint
+    Megumi Fushiguro Divine Dogs (allies), Nue, Max Elephant, Toad,
+                     Domain Expansion: Chimera Shadow Garden
+    Nobara Kugisaki  Hairpin, Nail Barrage, Resonance, Hammer Smash, Straw Doll: Resonance Burst
+    Ryomen Sukuna    Dismantle, Cleave, Fuga: Open, World-Cutting Slash,
+                     Domain Expansion: Malevolent Shrine
+    Aoi Todo         Boogie Woogie (swap places), Shuffle (swap two others), Clap Feint,
+                     Black Flash, Besto Friendo Slam
+    Mahito           Idle Transfiguration, Transfigured Humans (allies), Body Repel,
+                     Polymorphic Soul Isomer, Domain Expansion: Self-Embodiment of Perfection
+    Jogo             Ember Insects, Flame Stream, Volcano Eruption, Maximum: Meteor,
+                     Domain Expansion: Coffin of the Iron Mountain
+    Kento Nanami     Ratio Technique: 7:3, Blunt Blade Dash, Collapse, Overtime, Overtime Barrage
+  Jujutsu Kaisen Modulo:
+    Yuka Okkotsu     Divine Dog: Totality, Nue: Thunder Wings, Great Serpent, Rabbit Escape,
+                     Mahoraga (a tough ally for 60 s)
+    Tsurugi Okkotsu  Quick Draw, Heavenly Speed, New Shadow Style: Simple Domain, Blade Throw,
+                     Gifted Leap (all free: Heavenly Restriction)
+    Maru             Chaos, Order, Chaos and Order, Borrowed Technique: Soul Touch, Soul Mending
+    Dabura Karaba    Light, Light Rain, Killing Intent, Cursed Technique Reversal,
+                     Simurian Champion
+    Cross            Pulse Shot, Phase Step, Scatter Volley, Dispatch Barrier, Simurian Cannon
+    Usami            Binding Talisman, Cursed Energy Bolt, Barrier Wall, Veil, Simple Domain
+    Inumaki Heir     Kneel, Scatter, Fly, Burn, Be Still (cursed speech)
+    Yuji (2086)      Shrine: Dismantle, Shrine: Cleave, Black Flash, Blood: Supernova,
+                     Domain Expansion
+  Cross's and Usami's techniques haven't been shown in detail, so their kits are made up to
+  fit them. Summons and allies (6 at most) are in-game stand-ins: huskies for the Divine Dogs,
+  the Juggernaut for Rika, a bodybuilder for Mahoraga, zombies for cursed spirits. Put add-on
+  ped names first under "Props and summons" (or RikaModels, MahoragaModels... in the .ini).
+  "Cursed energy and safety" has the same options as Ninja Arts, plus the domain screen tint.
+
 WEAPON WHEEL (F7 > Weapon wheel)
   GTA V can't add brand-new weapons to the wheel without an add-on weapon pack (custom models
   and editing the game's files with OpenIV, so not drag and drop). So modded weapons are
   standalone: they sit behind the Fists slot and don't replace or touch any of your weapons.
     Hold Tab (weapon wheel), highlight Fists, then scroll: Fists, Kunai, Shuriken, Katana, the
-    scrolls and the rings. Let go of Tab to equip. Picking any real weapon puts it away.
+    scrolls, the rings, then the 24 Jujutsu Kaisen characters. Left/right arrow (D-pad
+    left/right) jumps to the next group. Let go of Tab to equip. Picking any real weapon puts
+    it away.
   Prefer the old way? "Where they go" = Borrow handguns puts each one in the handgun section
   in place of a handgun you probably never use (hidden and unable to fire while selected):
     Kunai = Perico Pistol            Earth Scroll = Marksman Pistol
@@ -89,7 +146,8 @@ WEAPON WHEEL (F7 > Weapon wheel)
   (Change the list with Handguns under [WeaponWheel] in SillyTrainer.ini.) Switching back to
   standalone takes those handguns away again. If an older version left them in your inventory,
   "Remove borrowed handguns" takes them out, or just keep them: they work as normal guns now.
-  Future modded weapons will join the list behind Fists the same way.
+  There are only 13 spare handguns, so in borrow mode the Cursed Techniques aren't in the
+  wheel: pick them from F7 > Jujutsu: Cursed Techniques.
 
 SILLY RADIO (F7 > Silly Radio)
   Every folder in SillyTrainer\Radio (next to the .asi; created on first run) is a station,

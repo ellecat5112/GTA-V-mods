@@ -235,3 +235,11 @@ inline void SET_PED_ACCURACY(int ped, int accuracy) { return invoke<void>(0x7AEF
 inline float GET_ENTITY_SPEED(int entity) { return invoke<float>(0xD5037BA82E12416FULL, entity); }
 inline void SET_VEHICLE_DOORS_LOCKED(int vehicle, int doorLockStatus) { return invoke<void>(0xB664292EAECF7FA6ULL, vehicle, doorLockStatus); }
 inline void SET_PED_DROPS_WEAPONS_WHEN_DEAD(int ped, BOOL toggle) { return invoke<void>(0x476AE72C1D19D1A8ULL, ped, toggle); }
+inline void TASK_COMBAT_PED(int ped, int targetPed, int combatFlags, int threatResponseFlags) { return invoke<void>(0xF166E48407BAC484ULL, ped, targetPed, combatFlags, threatResponseFlags); }
+inline void SET_TIMECYCLE_MODIFIER(const char* modifierName) { return invoke<void>(0x2C933ABF17A1DF41ULL, modifierName); }
+inline void SET_TIMECYCLE_MODIFIER_STRENGTH(float strength) { return invoke<void>(0x82E7FFCD5B2326B3ULL, strength); }
+inline void CLEAR_TIMECYCLE_MODIFIER() { return invoke<void>(0x0F07E7745A236711ULL); }
+inline void ANIMPOSTFX_PLAY(const char* effectName, int duration, BOOL looped) { return invoke<void>(0x2206BF9A37B7F724ULL, effectName, duration, looped); }
+inline void ANIMPOSTFX_STOP(const char* effectName) { return invoke<void>(0x068E835A1D0DC0E3ULL, effectName); }
+inline void SET_ENTITY_MAX_HEALTH(int entity, int value) { return invoke<void>(0x166E7CF68597D8B5ULL, entity, value); }
+inline void SET_PED_CAN_RAGDOLL(int ped, BOOL toggle) { return invoke<void>(0xB128377056A54E2AULL, ped, toggle); }

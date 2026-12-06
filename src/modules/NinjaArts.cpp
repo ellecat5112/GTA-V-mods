@@ -4,451 +4,61 @@
 //   Elemental scrolls: Fire, Water, Lightning, Wind, Earth (a scroll in your hand, 5 jutsu each)
 //   Kekkei Genkai rings: Sharingan, Rinnegan, Wood, Ice, Lava (a ring/bracelet on your hand, 5 each)
 //
-// Each one sits in the handgun section of the weapon wheel (see weapon_wheel.h) and can also be
-// equipped from the menu. While one is out: Attack = cast the current jutsu, Reload = next
-// jutsu, mouse wheel (weapon next/prev) = next ninja weapon. Picking a real weapon puts it away.
-// Everything is built from the game's own explosions, fires, bullets, props and physics.
-#include "../common/module.h"
-#include "../common/weapon_wheel.h"
-#include <functional>
+// Each one sits in the weapon wheel behind Fists (see weapon_wheel.h) and can also be equipped
+// from the menu. While one is out: Attack = cast the current jutsu, Reload = next jutsu, mouse
+// wheel (weapon next/prev) = next ninja weapon. Picking a real weapon puts it away. The engine
+// (aiming, effects, equipping, HUD) is shared with other power modules: see powers.h.
+#include "../common/powers.h"
 
-namespace
+using namespace pw;
+
+class NinjaArts : public PowerModule
 {
-const float PI = 3.14159265f;
-
-// Game controls (not keyboard keys, so they follow the player's bindings and work on a pad).
-const int CTRL_WHEEL_NEXT = 14, CTRL_WHEEL_PREV = 15, CTRL_SELECT_NEXT = 16, CTRL_SELECT_PREV = 17;
-const int CTRL_ATTACK = 24, CTRL_RELOAD = 45, CTRL_MELEE_LIGHT = 140, CTRL_MELEE_HEAVY = 141;
-const int CTRL_MELEE_ALT = 142, CTRL_MELEE_BLOCK = 143, CTRL_ATTACK2 = 257, CTRL_MELEE_ATTACK1 = 263;
-const int CTRL_MELEE_ATTACK2 = 264, CTRL_PREV_WEAPON = 261, CTRL_NEXT_WEAPON = 262;
-
-// Explosion types (eExplosionTag).
-const int EXP_GRENADE = 0, EXP_MOLOTOV = 3, EXP_DIR_FLAME = 12, EXP_WATER = 13, EXP_BULLET = 18;
-const int EXP_EXTINGUISHER = 24, EXP_FLAME_BURST = 30, EXP_RAILGUN = 36, EXP_SNOWBALL = 39;
-
-const int BONE_PH_R_HAND = 28422, BONE_SKEL_R_HAND = 57005;
-
-inline Vec3 operator+(Vec3 a, Vec3 b) { return Vec3{ a.x + b.x, a.y + b.y, a.z + b.z }; }
-inline Vec3 operator-(Vec3 a, Vec3 b) { return Vec3{ a.x - b.x, a.y - b.y, a.z - b.z }; }
-inline Vec3 operator*(Vec3 a, float k) { return Vec3{ a.x * k, a.y * k, a.z * k }; }
-inline float len(Vec3 a) { return std::sqrt(a.x * a.x + a.y * a.y + a.z * a.z); }
-inline float dist(Vec3 a, Vec3 b) { return len(a - b); }
-inline Vec3 norm(Vec3 a) { float l = len(a); return l > 1e-4f ? a * (1.0f / l) : Vec3{ 0, 1, 0 }; }
-inline float dot(Vec3 a, Vec3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
-inline Vec3 flat(Vec3 a) { return norm(Vec3{ a.x, a.y, 0 }); }
-// Rotate a direction around the vertical axis.
-inline Vec3 yawBy(Vec3 d, float deg)
-{
-    float r = deg * PI / 180.0f, c = std::cos(r), s = std::sin(r);
-    return Vec3{ d.x * c - d.y * s, d.x * s + d.y * c, d.z };
-}
-inline float frand(float a, float b) { return a + (b - a) * (float)std::rand() / (float)RAND_MAX; }
-
-DWORD now() { return GetTickCount(); }
-
-std::vector<std::string> splitList(const std::string& raw)
-{
-    std::vector<std::string> out;
-    std::string s = raw + ",";
-    size_t start = 0, comma;
-    while ((comma = s.find(',', start)) != std::string::npos)
-    {
-        std::string item = trim(s.substr(start, comma - start));
-        if (!item.empty()) out.push_back(item);
-        start = comma + 1;
-    }
-    return out;
-}
-}
-
-class NinjaArts : public Module
-{
-    // ------------------------------------------------------------------ data
-
     enum Held { SCROLL, KUNAI, SHURIKEN, KATANA, RING, HELD_COUNT };
 
-    struct Jutsu
-    {
-        std::string name;
-        int cost, cooldownMs;
-        std::function<void()> cast;
-        DWORD readyAt;
-    };
-
-    struct Weapon
-    {
-        std::string name, group;
-        Held held;
-        std::vector<Jutsu> jutsu;
-        int current = 0;
-        int wheelIndex = -1;
-    };
-
-    struct Pose { float x, y, z, rx, ry, rz; };
-
-    std::vector<Weapon> weapons;
-    int equipped = -1;
-    int handProp = 0, handOwner = 0, handHeld = -1;
-
-    // settings
-    float chakraMax = 100, chakraRegen = 8, damageScale = 1.0f;
-    bool infiniteChakra = false, protectMe = true, noWanted = true, wheelSwitch = true, showHud = true;
-    std::string heldModels[HELD_COUNT];
-    Pose poses[HELD_COUNT];
     std::string rockModels, logModels, treeModels, iceModels;
 
-    // state
-    float chakra = 100;
-    DWORD lastTick = 0, readyAt = 0, equipGraceUntil = 0;
-    bool loggedNoWorld = false, proofsOn = false;
-    int proofPed = 0;
-
-    // Cast context, filled right before a jutsu runs.
-    Vec3 origin{}, target{}, dir{};
-    int aimEntity = 0;
-
-    // ------------------------------------------------------------------ timed effects
-
-    struct Timed { DWORD at; std::function<void()> fn; };
-    struct TempEntity { int ent; DWORD until; };
-    struct TempFire { int id; DWORD until; };
-    enum HoldMode { FREEZE, TORNADO, GATHER };
-    struct HoldFx { int ent; DWORD until; HoldMode mode; Vec3 center; DWORD nextRagdoll; };
-    struct Projectile
+    std::string preloadModels() override
     {
-        int obj; Vec3 pos, dir; float speed, left, spin, rot;
-        float trailEvery, sinceTrail;
-        std::function<void(Vec3)> trail;
-        std::function<void(Vec3, int)> hit;
-    };
-
-    std::vector<Timed> timers;
-    std::vector<TempEntity> temps;
-    std::vector<TempFire> fires;
-    std::vector<HoldFx> holds;
-    std::vector<Projectile> shots;
-    std::vector<int> clones;
-
-    DWORD dashUntil = 0, slowUntil = 0, armorUntil = 0, susanooUntil = 0, fireproofUntil = 0;
-    Vec3 dashVel{};
-    std::function<void()> dashEnd;
-    bool slowOn = false, armorOn = false, susanooOn = false;
-    DWORD nextSusanooPush = 0, nextArmorFx = 0;
-
-    void after(int ms, std::function<void()> fn) { timers.push_back({ now() + (DWORD)ms, std::move(fn) }); }
-
-    // ------------------------------------------------------------------ helpers
-
-    static int me() { return PLAYER_PED_ID(); }
-    static Vec3 pos(int e) { return toVec(GET_ENTITY_COORDS(e, TRUE)); }
-
-    Vec3 camDir()
-    {
-        Vector3 r = GET_GAMEPLAY_CAM_ROT(2);
-        float p = r.x * PI / 180.0f, y = r.z * PI / 180.0f;
-        return norm(Vec3{ -std::sin(y) * std::cos(p), std::cos(y) * std::cos(p), std::sin(p) });
-    }
-
-    // Line-of-sight probe; returns true on a hit.
-    bool probe(Vec3 a, Vec3 b, int ignore, Vec3& hitPos, int& hitEnt)
-    {
-        int h = START_EXPENSIVE_SYNCHRONOUS_SHAPE_TEST_LOS_PROBE(a.x, a.y, a.z, b.x, b.y, b.z, 511, ignore, 7);
-        BOOL hit = FALSE;
-        Vector3 end{}, normal{};
-        int ent = 0;
-        GET_SHAPE_TEST_RESULT(h, &hit, &end, &normal, &ent);
-        hitEnt = hit ? ent : 0;
-        hitPos = hit ? toVec(end) : b;
-        return hit != FALSE;
-    }
-
-    // Fills origin/target/dir/aimEntity from the camera crosshair.
-    void aim(float range)
-    {
-        int p = me();
-        Vec3 cam = toVec(GET_GAMEPLAY_CAM_COORD());
-        Vec3 cd = camDir();
-        Vec3 hitPos; int hitEnt;
-        probe(cam, cam + cd * range, p, hitPos, hitEnt);
-        target = hitPos;
-        aimEntity = hitEnt;
-        Vec3 fwd = toVec(GET_ENTITY_FORWARD_VECTOR(p));
-        origin = pos(p) + fwd * 0.7f + Vec3{ 0, 0, 0.4f };
-        dir = norm(target - origin);
-        if (dist(origin, target) < 1.0f) dir = cd;
-    }
-
-    float groundZ(Vec3 p)
-    {
-        float z = p.z;
-        if (GET_GROUND_Z_FOR_3D_COORD(p.x, p.y, p.z + 10.0f, &z, FALSE, FALSE)) return z;
-        return p.z - 1.0f;
-    }
-
-    Vec3 onGround(Vec3 p) { return Vec3{ p.x, p.y, groundZ(p) }; }
-
-    void boom(Vec3 p, int type, float scale = 1.0f, bool invisible = false, float shake = 0.3f)
-    {
-        ADD_OWNED_EXPLOSION(me(), p.x, p.y, p.z, type, scale * damageScale, TRUE, invisible, shake);
-    }
-
-    // A chain of effects from a to b, one every `step` metres, `ms` apart.
-    void along(Vec3 a, Vec3 b, float step, int ms, std::function<void(Vec3)> fn, int startMs = 0)
-    {
-        int n = (int)(dist(a, b) / step);
-        if (n < 1) n = 1;
-        for (int i = 1; i <= n; ++i)
-        {
-            Vec3 p = a + (b - a) * ((float)i / n);
-            after(startMs + i * ms, [fn, p] { fn(p); });
-        }
-    }
-
-    void ring(Vec3 c, float r, int count, std::function<void(Vec3)> fn, int ms = 0)
-    {
-        for (int i = 0; i < count; ++i)
-        {
-            float a = 2 * PI * i / count;
-            Vec3 p = c + Vec3{ std::cos(a) * r, std::sin(a) * r, 0 };
-            if (ms) after(i * ms, [fn, p] { fn(p); }); else fn(p);
-        }
-    }
-
-    void bullet(Vec3 a, Vec3 b, const char* weapon, int damage, bool invisible)
-    {
-        SHOOT_SINGLE_BULLET_BETWEEN_COORDS(a.x, a.y, a.z, b.x, b.y, b.z, (int)(damage * damageScale), TRUE,
-                                           joaat(weapon), me(), TRUE, invisible, -1.0f);
-    }
-
-    void fire(Vec3 p, int ms, bool gas = false)
-    {
-        int id = START_SCRIPT_FIRE(p.x, p.y, p.z, 10, gas);
-        fires.push_back({ id, now() + (DWORD)ms });
-    }
-
-    void fx(const char* asset, const char* name, Vec3 p, float scale = 1.0f)
-    {
-        if (!HAS_NAMED_PTFX_ASSET_LOADED(asset)) { REQUEST_NAMED_PTFX_ASSET(asset); return; }
-        USE_PARTICLE_FX_ASSET(asset);
-        START_PARTICLE_FX_NON_LOOPED_AT_COORD(name, p.x, p.y, p.z, 0, 0, 0, scale, FALSE, FALSE, FALSE);
-    }
-    void puff(Vec3 p, float s = 1.0f) { fx("scr_rcbarry2", "scr_clown_appears", p, s); }
-    void sparks(Vec3 p, float s = 1.0f) { fx("core", "ent_brk_sparking_wires", p, s); }
-    void vanishFx(Vec3 p) { fx("scr_rcbarry1", "scr_alien_disintegrate", p, 1.0f); }
-    void shake(float k) { SHAKE_GAMEPLAY_CAM("LARGE_EXPLOSION_SHAKE", k); }
-
-    // Spawns a temporary prop from a comma-separated list of model names (first one that loads).
-    int prop(const std::string& models, Vec3 p, Vec3 rot, int ms, bool frozen = true)
-    {
-        for (const std::string& name : splitList(models))
-        {
-            Hash h = joaat(name.c_str());
-            if (!requestModel(h, 600)) continue;
-            int e = CREATE_OBJECT(h, p.x, p.y, p.z, FALSE, TRUE, !frozen);
-            if (!exists(e)) continue;
-            SET_ENTITY_ROTATION(e, rot.x, rot.y, rot.z, 2, TRUE);
-            if (frozen) FREEZE_ENTITY_POSITION(e, TRUE);
-            temps.push_back({ e, now() + (DWORD)ms });
-            return e;
-        }
-        return 0;
-    }
-
-    // Spawns a prop below the ground and slides it up into place.
-    int riseProp(const std::string& models, Vec3 groundPos, float yawDeg, float pitch, int ms, float depth = 2.5f)
-    {
-        Vec3 start = groundPos - Vec3{ 0, 0, depth };
-        int e = prop(models, start, Vec3{ pitch, 0, yawDeg }, ms);
-        if (!e) return 0;
-        for (int i = 1; i <= 8; ++i)
-        {
-            Vec3 p = start + Vec3{ 0, 0, depth * i / 8.0f };
-            after(i * 30, [e, p] { if (exists(e)) SET_ENTITY_COORDS_NO_OFFSET(e, p.x, p.y, p.z, FALSE, FALSE, FALSE); });
-        }
-        return e;
-    }
-
-    bool isMine(int e)
-    {
-        int p = me();
-        if (e == p) return true;
-        if (IS_ENTITY_A_VEHICLE(e) && IS_PED_IN_VEHICLE(p, e, FALSE)) return true;
-        for (int c : clones) if (c == e) return true;
-        return false;
-    }
-
-    // Peds and/or vehicles within `r` of `c`, never the player, their car or their clones.
-    std::vector<int> nearby(Vec3 c, float r, bool peds = true, bool vehicles = true)
-    {
-        std::vector<int> out;
-        static int buf[512];
-        auto scan = [&](int (*fn)(int*, int))
-        {
-            if (!fn) return;
-            int n = fn(buf, 512);
-            for (int i = 0; i < n; ++i)
-            {
-                int e = buf[i];
-                if (!exists(e) || isMine(e) || dist(pos(e), c) > r) continue;
-                out.push_back(e);
-            }
-        };
-        if (peds) scan(shv::worldGetAllPeds);
-        if (vehicles) scan(shv::worldGetAllVehicles);
-        if (!shv::worldGetAllPeds && !loggedNoWorld)
-        {
-            loggedNoWorld = true;
-            logLine("NinjaArts: this ScriptHookV has no worldGetAllPeds; area jutsu only affect the aimed target.");
-        }
-        if (!shv::worldGetAllPeds && exists(aimEntity) && !isMine(aimEntity) && dist(pos(aimEntity), c) <= r)
-            out.push_back(aimEntity);
-        return out;
-    }
-
-    // The ped or vehicle being aimed at, or the closest one to the aim point.
-    int pickTarget(float radius = 4.0f, bool vehicles = true)
-    {
-        if (exists(aimEntity) && !isMine(aimEntity) &&
-            (IS_ENTITY_A_PED(aimEntity) || (vehicles && IS_ENTITY_A_VEHICLE(aimEntity))))
-            return aimEntity;
-        int best = 0;
-        float bestD = radius;
-        for (int e : nearby(target, radius, true, vehicles))
-        {
-            float d = dist(pos(e), target);
-            if (d < bestD) { bestD = d; best = e; }
-        }
-        return best;
-    }
-
-    void fling(int e, Vec3 vel, int ragdollMs = 3000)
-    {
-        if (!exists(e)) return;
-        if (IS_ENTITY_A_PED(e))
-        {
-            if (IS_PED_A_PLAYER(e) || IS_PED_IN_ANY_VEHICLE(e, FALSE)) return;
-            SET_PED_TO_RAGDOLL(e, ragdollMs, ragdollMs, 0, FALSE, FALSE, FALSE);
-        }
-        SET_ENTITY_VELOCITY(e, vel.x, vel.y, vel.z);
-    }
-
-    void pushFrom(Vec3 c, float r, float power, float up = 3.0f, bool vehicles = true)
-    {
-        for (int e : nearby(c, r, true, vehicles))
-        {
-            Vec3 d = flat(pos(e) - c);
-            float k = 1.0f - 0.5f * dist(pos(e), c) / r;
-            fling(e, d * (power * k) + Vec3{ 0, 0, up });
-        }
-    }
-
-    // Pushes things inside a cone in front of the player.
-    void pushCone(float r, float halfAngleDeg, float power, float up, bool vehicles)
-    {
-        float minDot = std::cos(halfAngleDeg * PI / 180.0f);
-        Vec3 f = flat(dir);
-        for (int e : nearby(origin, r, true, vehicles))
-        {
-            Vec3 to = flat(pos(e) - origin);
-            if (dot(to, f) < minDot) continue;
-            fling(e, f * power + Vec3{ 0, 0, up });
-        }
-    }
-
-    void hurt(int ped, int amount)
-    {
-        if (!exists(ped) || !IS_ENTITY_A_PED(ped) || IS_PED_A_PLAYER(ped)) return;
-        APPLY_DAMAGE_TO_PED(ped, (int)(amount * damageScale), FALSE, 0, joaat("WEAPON_UNARMED"));
-    }
-
-    void hold(int e, int ms, HoldMode mode, Vec3 center)
-    {
-        if (!exists(e)) return;
-        for (HoldFx& h : holds)
-            if (h.ent == e) { h.until = now() + (DWORD)ms; h.mode = mode; h.center = center; return; }
-        if (mode == FREEZE) FREEZE_ENTITY_POSITION(e, TRUE);
-        holds.push_back({ e, now() + (DWORD)ms, mode, center, 0 });
-    }
-
-    void releaseHold(const HoldFx& h)
-    {
-        if (!exists(h.ent)) return;
-        if (h.mode == FREEZE) FREEZE_ENTITY_POSITION(h.ent, FALSE);
-        else if (h.mode == GATHER) fling(h.ent, Vec3{ frand(-3, 3), frand(-3, 3), -12.0f }, 4000);
-        else fling(h.ent, Vec3{ frand(-8, 8), frand(-8, 8), 6.0f }, 4000);
-    }
-
-    void launch(int obj, Vec3 from, Vec3 d, float speed, float range, std::function<void(Vec3, int)> onHit,
-                float spin = 0, std::function<void(Vec3)> trail = {}, float trailEvery = 0)
-    {
-        if (exists(obj))
-        {
-            SET_ENTITY_COLLISION(obj, FALSE, FALSE);
-            FREEZE_ENTITY_POSITION(obj, TRUE);
-        }
-        shots.push_back({ obj, from, norm(d), speed, range, spin, 0, trailEvery, 0, trail, onHit });
-    }
-
-    // Throws a visible prop (kunai, shuriken, rock...) at the crosshair.
-    void throwProp(const std::string& models, float speed, float spin, Vec3 d, std::function<void(Vec3, int)> onHit)
-    {
-        int obj = prop(models, origin, Vec3{ 0, 0, 0 }, 15000);
-        launch(obj, origin, d, speed, 120.0f, onHit, spin);
-    }
-
-    void dash(float speed, int ms, std::function<void()> onEnd)
-    {
-        Vec3 d = flat(dir);
-        dashVel = d * speed + Vec3{ 0, 0, dir.z > 0.2f ? dir.z * speed * 0.5f : 1.0f };
-        dashUntil = now() + (DWORD)ms;
-        dashEnd = std::move(onEnd);
-    }
-
-    void meleeAround(Vec3 c, float r, int damage, float push)
-    {
-        for (int e : nearby(c, r, true, false))
-        {
-            hurt(e, damage);
-            fling(e, flat(pos(e) - c) * push + Vec3{ 0, 0, 2.0f }, 2500);
-        }
+        return rockModels + "," + logModels + "," + treeModels + "," + iceModels;
     }
 
     // ------------------------------------------------------------------ the arsenal
 
-    Weapon& add(const char* name, const char* group, Held held)
+    Weapon& add(const char* name, const char* group, Held h)
     {
         weapons.push_back(Weapon{});
         weapons.back().name = name;
         weapons.back().group = group;
-        weapons.back().held = held;
+        weapons.back().held = h;
         return weapons.back();
     }
 
-    void buildArsenal()
+    void buildArsenal() override
     {
         weapons.clear();
-        auto J = [](Weapon& w, const char* n, int cost, int cd, std::function<void()> fn) { w.jutsu.push_back({ n, cost, cd, fn, 0 }); };
+        auto J = [](Weapon& w, const char* n, int cost, int cd, std::function<void()> fn) { w.moves.push_back({ n, cost, cd, fn, 0 }); };
 
         // --- Ninja tools ---------------------------------------------------------------
         Weapon& kunai = add("Kunai", "tool", KUNAI);
         J(kunai, "Throw Kunai", 0, 350, [this] {
             Vec3 d = dir;
-            throwProp(heldModels[KUNAI], 45, 0, d, [this, d](Vec3 p, int e) {
+            throwProp(held[KUNAI].models, 45, 0, d, [this, d](Vec3 p, int e) {
                 bullet(p - d * 0.6f, p + d * 0.4f, "WEAPON_PISTOL", 45, true);
                 hurt(e, 20);
             });
         });
         J(kunai, "Paper Bomb Kunai", 10, 1200, [this] {
             Vec3 d = dir;
-            throwProp(heldModels[KUNAI], 40, 0, d, [this, d](Vec3 p, int) {
-                int stuck = prop(heldModels[KUNAI], p - d * 0.15f, Vec3{ 0, 0, 0 }, 1600);
+            throwProp(held[KUNAI].models, 40, 0, d, [this, d](Vec3 p, int) {
+                int stuck = prop(held[KUNAI].models, p - d * 0.15f, Vec3{ 0, 0, 0 }, 1600);
                 sparks(p, 0.6f);
                 after(1500, [this, p, stuck]() mutable { deleteEntity(stuck); boom(p, EXP_GRENADE, 1.0f, false, 0.6f); });
             });
         });
         J(kunai, "Flying Thunder God", 15, 1500, [this] {
             Vec3 d = dir;
-            throwProp(heldModels[KUNAI], 60, 0, d, [this, d](Vec3 p, int) {
+            throwProp(held[KUNAI].models, 60, 0, d, [this, d](Vec3 p, int) {
                 Vec3 dest = p - flat(d) * 1.0f;
                 dest.z = groundZ(dest + Vec3{ 0, 0, 1.0f });
                 puff(pos(me()));
@@ -461,7 +71,7 @@ class NinjaArts : public Module
 
         Weapon& shur = add("Shuriken", "tool", SHURIKEN);
         auto shuriken = [this](Vec3 d) {
-            throwProp(heldModels[SHURIKEN], 40, 1500, d, [this, d](Vec3 p, int e) {
+            throwProp(held[SHURIKEN].models, 40, 1500, d, [this, d](Vec3 p, int e) {
                 bullet(p - d * 0.6f, p + d * 0.4f, "WEAPON_PISTOL", 30, true);
                 hurt(e, 15);
             });
@@ -630,7 +240,7 @@ class NinjaArts : public Module
             }
         });
         J(wind, "Wind Shuriken", 40, 3500, [this] {
-            int obj = prop(heldModels[SHURIKEN], origin, Vec3{ 0, 0, 0 }, 15000);
+            int obj = prop(held[SHURIKEN].models, origin, Vec3{ 0, 0, 0 }, 15000);
             launch(obj, origin, dir, 25, 100, [this](Vec3 p, int) {
                 puff(p, 2.0f);
                 boom(p, EXP_BULLET, 1.0f, true, 0.8f);
@@ -725,7 +335,7 @@ class NinjaArts : public Module
             after(1100, [t]() mutable { deleteEntity(t); });
         });
         J(shar, "Susanoo", 60, 25000, [this] {
-            susanooUntil = now() + 15000;
+            shieldUntil = now() + 15000;
             FORCE_LIGHTNING_FLASH();
             notify("~p~Susanoo~s~: untouchable for 15 s. Anyone close gets knocked back.");
         });
@@ -758,7 +368,7 @@ class NinjaArts : public Module
         J(rinne, "Preta Absorb", 0, 15000, [this] {
             int p = me();
             SET_ENTITY_HEALTH(p, GET_ENTITY_MAX_HEALTH(p), 0, 0);
-            chakra = chakraMax;
+            energy = energyMax;
             for (int e : nearby(pos(p), 8.0f, true, false)) hurt(e, 30);
             vanishFx(pos(p));
             notify("~p~Preta Path~s~: health and chakra restored.");
@@ -920,364 +530,6 @@ class NinjaArts : public Module
         });
     }
 
-    // ------------------------------------------------------------------ hand prop
-
-    void dropHandProp()
-    {
-        deleteEntity(handProp);
-        handOwner = 0;
-        handHeld = -1;
-    }
-
-    void attachHandProp(int p)
-    {
-        if (equipped < 0) return;
-        Held held = weapons[equipped].held;
-        if (exists(handProp) && handOwner == p && handHeld == held) return;
-        dropHandProp();
-        Vec3 at = pos(p) + Vec3{ 0, 0, 2.0f };
-        for (const std::string& name : splitList(heldModels[held]))
-        {
-            Hash h = joaat(name.c_str());
-            if (!requestModel(h, 800)) continue;
-            handProp = CREATE_OBJECT(h, at.x, at.y, at.z, FALSE, TRUE, FALSE);
-            SET_MODEL_AS_NO_LONGER_NEEDED(h);
-            if (exists(handProp)) break;
-        }
-        handOwner = p;
-        handHeld = held;
-        if (!exists(handProp)) return;
-        const Pose& o = poses[held];
-        int bone = GET_PED_BONE_INDEX(p, held == RING ? BONE_SKEL_R_HAND : BONE_PH_R_HAND);
-        SET_ENTITY_COLLISION(handProp, FALSE, FALSE);
-        ATTACH_ENTITY_TO_ENTITY(handProp, p, bone, o.x, o.y, o.z, o.rx, o.ry, o.rz, FALSE, FALSE, FALSE, FALSE, 2, TRUE, 0);
-    }
-
-    // ------------------------------------------------------------------ equip
-
-    void preload()
-    {
-        for (const char* a : { "core", "scr_rcbarry1", "scr_rcbarry2" }) REQUEST_NAMED_PTFX_ASSET(a);
-        for (const char* w : { "WEAPON_STUNGUN", "WEAPON_RAILGUN", "WEAPON_RAYPISTOL", "WEAPON_SNIPERRIFLE", "WEAPON_PISTOL" })
-            REQUEST_WEAPON_ASSET(joaat(w), 31, 0);
-        std::string all = rockModels + "," + logModels + "," + treeModels + "," + iceModels + "," + heldModels[KUNAI] + "," + heldModels[SHURIKEN];
-        for (const std::string& m : splitList(all))
-        {
-            Hash h = joaat(m.c_str());
-            if (IS_MODEL_IN_CDIMAGE(h)) REQUEST_MODEL(h);
-        }
-    }
-
-    void equip(int index)
-    {
-        if (index < 0 || index >= (int)weapons.size()) return;
-        int p = me();
-        if (IS_PED_IN_ANY_VEHICLE(p, FALSE)) { notify("Ninja Arts: get out of the vehicle first."); return; }
-        bool first = equipped < 0;
-        equipped = index;
-        Hash proxy = wheelProxy(weapons[(size_t)index].wheelIndex);
-        if (GET_SELECTED_PED_WEAPON(p) != (proxy ? proxy : joaat("WEAPON_UNARMED"))) equipGraceUntil = now() + 1000;  // the switch can take a moment
-        wheelSelect(weapons[(size_t)index].wheelIndex);
-        preload();
-        attachHandProp(p);
-        Weapon& w = weapons[index];
-        if (first)
-            notify("~o~" + w.name + "~s~ ready. ~y~Attack~s~ casts, ~y~Reload~s~ = next jutsu, ~y~wheel~s~ = next weapon.");
-        else
-            notify("~o~" + w.name + "~s~: " + w.jutsu[(size_t)w.current].name);
-    }
-
-    void unequip(const char* why = nullptr)
-    {
-        if (equipped < 0) return;
-        wheelPutAway(weapons[(size_t)equipped].wheelIndex);
-        equipped = -1;
-        dropHandProp();
-        if (why) notify(why);
-    }
-
-    // Removes every lingering jutsu effect (props, fires, frozen people, clones, buffs).
-    void cleanup()
-    {
-        timers.clear();
-        for (Projectile& s : shots) deleteEntity(s.obj);
-        shots.clear();
-        for (HoldFx& h : holds) if (exists(h.ent)) FREEZE_ENTITY_POSITION(h.ent, FALSE);
-        holds.clear();
-        for (TempEntity& t : temps) deleteEntity(t.ent);
-        temps.clear();
-        clones.clear();
-        for (TempFire& f : fires) REMOVE_SCRIPT_FIRE(f.id);
-        fires.clear();
-        slowUntil = armorUntil = susanooUntil = fireproofUntil = dashUntil = 0;
-        updateBuffs();
-    }
-
-    // ------------------------------------------------------------------ per-frame updates
-
-    void updateTimers()
-    {
-        DWORD t = now();
-        for (size_t i = 0; i < timers.size();)
-        {
-            if ((int)(t - timers[i].at) >= 0)
-            {
-                std::function<void()> fn = std::move(timers[i].fn);
-                timers.erase(timers.begin() + (long)i);
-                fn();
-            }
-            else ++i;
-        }
-        for (size_t i = 0; i < temps.size();)
-            if ((int)(t - temps[i].until) >= 0 || !exists(temps[i].ent)) { deleteEntity(temps[i].ent); temps.erase(temps.begin() + (long)i); }
-            else ++i;
-        for (size_t i = 0; i < fires.size();)
-            if ((int)(t - fires[i].until) >= 0) { REMOVE_SCRIPT_FIRE(fires[i].id); fires.erase(fires.begin() + (long)i); }
-            else ++i;
-    }
-
-    void updateHolds()
-    {
-        DWORD t = now();
-        for (size_t i = 0; i < holds.size();)
-        {
-            HoldFx& h = holds[i];
-            if (!exists(h.ent) || (int)(t - h.until) >= 0)
-            {
-                HoldFx done = h;
-                holds.erase(holds.begin() + (long)i);
-                releaseHold(done);
-                continue;
-            }
-            if (h.mode != FREEZE)
-            {
-                if (IS_ENTITY_A_PED(h.ent) && t >= h.nextRagdoll && !IS_PED_IN_ANY_VEHICLE(h.ent, FALSE))
-                {
-                    SET_PED_TO_RAGDOLL(h.ent, 1500, 1500, 0, FALSE, FALSE, FALSE);
-                    h.nextRagdoll = t + 1000;
-                }
-                Vec3 p = pos(h.ent), to = h.center - p;
-                Vec3 v;
-                if (h.mode == GATHER)
-                {
-                    float d = len(to);
-                    v = norm(to) * std::min(12.0f, d * 1.5f);
-                }
-                else
-                {
-                    Vec3 radial = flat(to), tangent{ -radial.y, radial.x, 0 };
-                    float height = p.z - h.center.z;
-                    v = tangent * 9.0f + radial * 3.0f + Vec3{ 0, 0, height < 10.0f ? 4.0f : 0.5f };
-                }
-                SET_ENTITY_VELOCITY(h.ent, v.x, v.y, v.z);
-            }
-            ++i;
-        }
-    }
-
-    void updateShots(float dt)
-    {
-        for (size_t i = 0; i < shots.size();)
-        {
-            Projectile& s = shots[i];
-            float step = s.speed * dt;
-            Vec3 next = s.pos + s.dir * step;
-            Vec3 hp; int he;
-            bool hit = probe(s.pos, next, me(), hp, he);
-            s.left -= step;
-            if (hit || s.left <= 0)
-            {
-                Projectile done = s;
-                shots.erase(shots.begin() + (long)i);
-                deleteEntity(done.obj);
-                if (done.hit) done.hit(hit ? hp : next, he);
-                continue;
-            }
-            if (s.trail)
-            {
-                s.sinceTrail += step;
-                if (s.sinceTrail >= s.trailEvery) { s.sinceTrail = 0; s.trail(next); }
-            }
-            s.pos = next;
-            if (exists(s.obj))
-            {
-                SET_ENTITY_COORDS_NO_OFFSET(s.obj, next.x, next.y, next.z, FALSE, FALSE, FALSE);
-                float pitch = std::asin(std::max(-1.0f, std::min(1.0f, s.dir.z))) * 180.0f / PI;
-                float yaw = std::atan2(-s.dir.x, s.dir.y) * 180.0f / PI;
-                s.rot += s.spin * dt;
-                if (s.spin != 0) SET_ENTITY_ROTATION(s.obj, 90.0f, 0, yaw + s.rot, 2, TRUE);
-                else SET_ENTITY_ROTATION(s.obj, pitch - 90.0f, 0, yaw, 2, TRUE);
-            }
-            ++i;
-        }
-    }
-
-    void updateBuffs()
-    {
-        DWORD t = now();
-        int p = me();
-        int pl = PLAYER_ID();
-
-        bool slow = t < slowUntil;
-        if (slow != slowOn) { SET_TIME_SCALE(slow ? 0.4f : 1.0f); slowOn = slow; }
-
-        bool armor = t < armorUntil;
-        if (armor != armorOn)
-        {
-            SET_RUN_SPRINT_MULTIPLIER_FOR_PLAYER(pl, armor ? 1.49f : 1.0f);
-            SET_PLAYER_MELEE_WEAPON_DAMAGE_MODIFIER(pl, armor ? 5.0f : 1.0f, TRUE);
-            armorOn = armor;
-        }
-        if (armor)
-        {
-            SET_SUPER_JUMP_THIS_FRAME(pl);
-            if (t >= nextArmorFx) { sparks(pos(p), 1.0f); nextArmorFx = t + 400; }
-        }
-
-        bool sus = t < susanooUntil;
-        if (sus != susanooOn) { SET_ENTITY_INVINCIBLE(p, sus, FALSE); susanooOn = sus; }
-        if (sus && t >= nextSusanooPush)
-        {
-            pushFrom(pos(p), 5.0f, 14, 3);
-            nextSusanooPush = t + 300;
-        }
-
-        bool proofs = (equipped >= 0 && protectMe) || t < fireproofUntil || sus;
-        if (proofs != proofsOn || (proofs && proofPed != p))
-        {
-            if (proofPed != p && exists(proofPed)) SET_ENTITY_PROOFS(proofPed, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE);
-            SET_ENTITY_PROOFS(p, FALSE, proofs, proofs, FALSE, FALSE, proofs, FALSE, FALSE);
-            proofsOn = proofs;
-            proofPed = p;
-        }
-
-        if (t < dashUntil)
-            SET_ENTITY_VELOCITY(p, dashVel.x, dashVel.y, dashVel.z);
-        else if (dashEnd)
-        {
-            std::function<void()> fn = std::move(dashEnd);
-            dashEnd = nullptr;
-            fn();
-        }
-    }
-
-    // ------------------------------------------------------------------ casting
-
-    void cast()
-    {
-        Weapon& w = weapons[(size_t)equipped];
-        Jutsu& j = w.jutsu[(size_t)w.current];
-        DWORD t = now();
-        if ((int)(t - readyAt) < 0) return;
-        if ((int)(t - j.readyAt) < 0)
-        {
-            PLAY_SOUND_FRONTEND(-1, "ERROR", "HUD_FRONTEND_DEFAULT_SOUNDSET", TRUE);
-            readyAt = t + 300;
-            return;
-        }
-        if (!infiniteChakra && chakra < (float)j.cost)
-        {
-            PLAY_SOUND_FRONTEND(-1, "ERROR", "HUD_FRONTEND_DEFAULT_SOUNDSET", TRUE);
-            notify("Not enough chakra for ~o~" + j.name + "~s~.");
-            readyAt = t + 500;
-            return;
-        }
-        if (!infiniteChakra) chakra -= (float)j.cost;
-        j.readyAt = t + (DWORD)j.cooldownMs;
-        readyAt = t + 250;  // short pause between any two casts
-        aim(150.0f);
-        j.cast();
-    }
-
-    void nextJutsu()
-    {
-        Weapon& w = weapons[(size_t)equipped];
-        w.current = (w.current + 1) % (int)w.jutsu.size();
-        PLAY_SOUND_FRONTEND(-1, "NAV_LEFT_RIGHT", "HUD_FRONTEND_DEFAULT_SOUNDSET", TRUE);
-    }
-
-    void nextWeapon(int step)
-    {
-        int n = (int)weapons.size();
-        equip(((equipped + step) % n + n) % n);
-    }
-
-    static void hudText(const std::string& s, float x, float y, float scale, int justify, int r = 255, int g = 255, int b = 255)
-    {
-        SET_TEXT_FONT(4);
-        SET_TEXT_SCALE(0.0f, scale);
-        SET_TEXT_COLOUR(r, g, b, 255);
-        SET_TEXT_JUSTIFICATION(justify);
-        SET_TEXT_WRAP(0.0f, 0.985f);
-        SET_TEXT_OUTLINE();
-        BEGIN_TEXT_COMMAND_DISPLAY_TEXT("STRING");
-        ADD_TEXT_COMPONENT_SUBSTRING_PLAYER_NAME(s.substr(0, 99).c_str());
-        END_TEXT_COMMAND_DISPLAY_TEXT(x, y, 0);
-    }
-
-    void drawHud()
-    {
-        Weapon& w = weapons[(size_t)equipped];
-        Jutsu& j = w.jutsu[(size_t)w.current];
-        // crosshair
-        DRAW_RECT(0.5f, 0.5f, 0.0025f, 0.0045f, 255, 255, 255, 220, FALSE);
-
-        const float x = 0.985f, y = 0.80f;
-        hudText(w.name, x, y, 0.42f, 2, 255, 160, 40);
-        hudText(j.name + "  (" + std::to_string(w.current + 1) + "/" + std::to_string(w.jutsu.size()) + ")", x, y + 0.03f, 0.5f, 2);
-        int wait = (int)(j.readyAt - now());
-        std::string info = j.cost ? std::to_string(j.cost) + " chakra" : std::string("free");
-        if (wait > 0) info += "  ~r~ready in " + std::to_string((wait + 999) / 1000) + " s";
-        hudText(info, x, y + 0.065f, 0.35f, 2, 200, 200, 200);
-
-        float frac = infiniteChakra ? 1.0f : std::max(0.0f, std::min(1.0f, chakra / chakraMax));
-        const float bw = 0.12f, bh = 0.009f, bx = x - bw / 2, by = y + 0.1f;
-        DRAW_RECT(bx, by, bw, bh, 0, 0, 0, 170, FALSE);
-        DRAW_RECT(x - bw + bw * frac / 2, by, bw * frac, bh, 60, 140, 255, 230, FALSE);
-    }
-
-    static bool gameWheelOpen() { return IS_CONTROL_PRESSED(0, 37) || IS_DISABLED_CONTROL_PRESSED(0, 37); }
-
-    void disableControls()
-    {
-        for (int c : { CTRL_ATTACK, CTRL_ATTACK2, CTRL_RELOAD, CTRL_MELEE_LIGHT, CTRL_MELEE_HEAVY, CTRL_MELEE_ALT,
-                       CTRL_MELEE_BLOCK, CTRL_MELEE_ATTACK1, CTRL_MELEE_ATTACK2 })
-            DISABLE_CONTROL_ACTION(0, c, TRUE);
-        if (wheelSwitch && !gameWheelOpen())  // the open weapon wheel needs its scrolling
-            for (int c : { CTRL_WHEEL_NEXT, CTRL_WHEEL_PREV, CTRL_SELECT_NEXT, CTRL_SELECT_PREV, CTRL_PREV_WEAPON, CTRL_NEXT_WEAPON })
-                DISABLE_CONTROL_ACTION(0, c, TRUE);
-    }
-
-    void tickEquipped(float dt)
-    {
-        int p = me();
-        if (!exists(p) || IS_PED_DEAD_OR_DYING(p, TRUE)) { unequip(); return; }
-        Hash proxy = wheelProxy(weapons[(size_t)equipped].wheelIndex);
-        if (GET_SELECTED_PED_WEAPON(p) != (proxy ? proxy : joaat("WEAPON_UNARMED")) && (int)(now() - equipGraceUntil) >= 0)
-        {
-            unequip();
-            return;
-        }
-        bool blocked = IS_CUTSCENE_PLAYING() || IS_PLAYER_SWITCH_IN_PROGRESS() || IS_PED_IN_ANY_VEHICLE(p, TRUE);
-        if (blocked) { dropHandProp(); return; }
-
-        attachHandProp(p);
-        if (!infiniteChakra) chakra = std::min(chakraMax, chakra + chakraRegen * dt);
-        if (noWanted && !GET_MISSION_FLAG() && GET_PLAYER_WANTED_LEVEL(PLAYER_ID()) > 0) CLEAR_PLAYER_WANTED_LEVEL(PLAYER_ID());
-
-        disableControls();
-        if (showHud) drawHud();
-        if (g_menusOpen > 0 || IS_PAUSE_MENU_ACTIVE() || gameWheelOpen()) return;
-
-        if (IS_DISABLED_CONTROL_JUST_PRESSED(0, CTRL_ATTACK)) cast();
-        if (IS_DISABLED_CONTROL_JUST_PRESSED(0, CTRL_RELOAD)) nextJutsu();
-        if (wheelSwitch)
-        {
-            if (IS_DISABLED_CONTROL_JUST_PRESSED(0, CTRL_WHEEL_NEXT) || IS_DISABLED_CONTROL_JUST_PRESSED(0, CTRL_NEXT_WEAPON)) nextWeapon(1);
-            else if (IS_DISABLED_CONTROL_JUST_PRESSED(0, CTRL_WHEEL_PREV) || IS_DISABLED_CONTROL_JUST_PRESSED(0, CTRL_PREV_WEAPON)) nextWeapon(-1);
-        }
-    }
-
 public:
     const char* id() const override { return "NinjaArts"; }
     const char* title() const override { return "Ninja Arts: Shinobi Arsenal"; }
@@ -1285,55 +537,35 @@ public:
 
     void load() override
     {
+        tag = "Ninja Arts";
+        energyName = "chakra";
+        moveWord = "jutsu";
         const char* S = "NinjaArts";
-        bindFloat(S, "ChakraMax", &chakraMax, 100.0f);
-        bindFloat(S, "ChakraRegenPerSecond", &chakraRegen, 8.0f);
-        bindBool(S, "InfiniteChakra", &infiniteChakra, false);
+        bindFloat(S, "ChakraMax", &energyMax, 100.0f);
+        bindFloat(S, "ChakraRegenPerSecond", &energyRegen, 8.0f);
+        bindBool(S, "InfiniteChakra", &infiniteEnergy, false);
         bindFloat(S, "DamageMultiplier", &damageScale, 1.0f);
         bindBool(S, "ProtectMeFromMyJutsu", &protectMe, true);
         bindBool(S, "PoliceIgnoreNinjaChaos", &noWanted, true);
         bindBool(S, "MouseWheelSwitchesWeapons", &wheelSwitch, true);
         bindBool(S, "ShowHud", &showHud, true);
 
-        static const char* names[HELD_COUNT] = { "Scroll", "Kunai", "Shuriken", "Katana", "Ring" };
-        static const char* defaults[HELD_COUNT] = {
-            "prop_cs_rolled_paper,tr_prop_tr_note_rolled_01a,p_blueprints_01_s",
-            "prop_w_me_knife_01,w_me_knife_01",
-            "hei_heist_acc_artgolddisc_01",
-            "prop_cs_katana_01",
-            "h4_prop_h4_bracelet_01a,sf_prop_sf_bracelet_01a,p_tmom_earrings_s",
+        held = {
+            { "Scroll", "prop_cs_rolled_paper,tr_prop_tr_note_rolled_01a,p_blueprints_01_s", { 0, 0, 0, 0, 0, 0 }, false },
+            { "Kunai", "prop_w_me_knife_01,w_me_knife_01", { 0, 0, 0, 0, 0, 0 }, false },
+            { "Shuriken", "hei_heist_acc_artgolddisc_01", { 0.03f, 0, 0, 90.0f, 0, 0 }, false },  // held flat
+            { "Katana", "prop_cs_katana_01", { 0, 0, 0, 0, 0, 0 }, false },
+            { "Ring", "h4_prop_h4_bracelet_01a,sf_prop_sf_bracelet_01a,p_tmom_earrings_s", { 0.06f, 0, -0.02f, 0, 90.0f, 0 }, true },
         };
-        static const Pose defPose[HELD_COUNT] = {
-            { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f },      // scroll
-            { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f },      // kunai
-            { 0.03f, 0.0f, 0.0f, 90.0f, 0.0f, 0.0f },    // shuriken, held flat
-            { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f },      // katana
-            { 0.06f, 0.0f, -0.02f, 0.0f, 90.0f, 0.0f },  // ring/bracelet at the wrist
-        };
-        for (int i = 0; i < HELD_COUNT; ++i)
-        {
-            std::string n = names[i];
-            bindString(S, (n + "Models").c_str(), &heldModels[i], defaults[i]);
-            bindFloat(S, (n + "X").c_str(), &poses[i].x, defPose[i].x);
-            bindFloat(S, (n + "Y").c_str(), &poses[i].y, defPose[i].y);
-            bindFloat(S, (n + "Z").c_str(), &poses[i].z, defPose[i].z);
-            bindFloat(S, (n + "RotX").c_str(), &poses[i].rx, defPose[i].rx);
-            bindFloat(S, (n + "RotY").c_str(), &poses[i].ry, defPose[i].ry);
-            bindFloat(S, (n + "RotZ").c_str(), &poses[i].rz, defPose[i].rz);
-        }
+        bindHeld(S);
         bindString(S, "RockModels", &rockModels, "h4_prop_rock_med_01,prop_rock_4_c,prop_test_boulder_01");
         bindString(S, "LogModels", &logModels, "prop_log_01,prop_log_02");
         bindString(S, "TreeModels", &treeModels, "ch_prop_tree_01a,ch_prop_tree_02a,ch_prop_tree_03a");
         bindString(S, "IceModels", &iceModels, "m23_2_prop_m32_ice_block_01a,m23_2_prop_m32_ice_block_02a,prop_ice_cube_02");
 
-        chakra = chakraMax;
+        energy = energyMax;
         buildArsenal();
-        for (Weapon& w : weapons)
-        {
-            std::string list;
-            for (const Jutsu& j : w.jutsu) list += (list.empty() ? "" : ", ") + j.name;
-            w.wheelIndex = wheelRegister(w.name, list);
-        }
+        registerWheel([](const Weapon&) { return std::string("Ninja Arts"); });
     }
 
     void buildMenu(Menu& m) override
@@ -1345,9 +577,7 @@ public:
             for (int i = 0; i < (int)weapons.size(); ++i)
             {
                 if (weapons[(size_t)i].group != g) continue;
-                std::string list;
-                for (const Jutsu& j : weapons[(size_t)i].jutsu) list += (list.empty() ? "" : ", ") + j.name;
-                sub.action("Equip " + weapons[(size_t)i].name, [this, i] { equip(i); }, list);
+                sub.action("Equip " + weapons[(size_t)i].name, [this, i] { equip(i); }, moveList(weapons[(size_t)i]));
             }
         };
         group("Ninja tools", "Kunai, shuriken and a katana, held in your hand.", "tool");
@@ -1355,60 +585,19 @@ public:
         group("Kekkei Genkai rings", "Sharingan, Rinnegan, Wood, Ice and Lava. Five jutsu each.", "ring");
 
         m.action("How to use", [] {
-            notify("Pick one in the ~y~weapon wheel~s~ (handguns). ~y~Attack~s~ = cast, ~y~Reload~s~ = next jutsu.");
-        }, "They're in the weapon wheel's handgun section. Attack casts, Reload cycles jutsu, mouse wheel swaps.");
+            notify("Open the ~y~weapon wheel~s~, highlight ~y~Fists~s~ and scroll. ~y~Attack~s~ = cast, ~y~Reload~s~ = next jutsu.");
+        }, "Behind Fists in the weapon wheel. Attack casts, Reload cycles jutsu, mouse wheel swaps.");
 
         Menu& c = m.submenu("Chakra and safety");
-        c.toggle("Infinite chakra", &infiniteChakra);
-        c.number("Max chakra", &chakraMax, 20.0f, 500.0f, 10.0f, [this] { chakra = std::min(chakra, chakraMax); });
-        c.number("Chakra regen / second", &chakraRegen, 0.0f, 100.0f, 1.0f);
-        c.number("Damage multiplier", &damageScale, 0.1f, 5.0f, 0.1f);
-        c.toggle("Protect me from my jutsu", &protectMe, {}, "Fire, explosion and steam proof while a ninja weapon is out.");
-        c.toggle("Police ignore ninja chaos", &noWanted, {}, "Clears your wanted level while a ninja weapon is out (not during missions).");
-        c.toggle("Mouse wheel switches weapons", &wheelSwitch);
-        c.toggle("Show HUD", &showHud);
-        c.action("Clean up all jutsu effects", [this] { cleanup(); notify("Ninja Arts: effects cleared."); },
-                 "Removes walls, trees, fires, clones and frees anyone frozen.");
+        safetyMenu(c, "chakra", "Fire, explosion and steam proof while a ninja weapon is out.",
+                   "Clears your wanted level while a ninja weapon is out (not during missions).");
 
         Menu& props = m.submenu("Hand props", "Which models are held, and where they sit in the hand.");
-        static const char* names[HELD_COUNT] = { "Scroll", "Kunai", "Shuriken", "Katana", "Ring" };
-        auto r = [this] { dropHandProp(); };
-        for (int i = 0; i < HELD_COUNT; ++i)
-        {
-            Menu& s = props.submenu(names[i]);
-            s.text("Model names", &heldModels[i], 120, r, "Comma-separated prop names; the first that loads is used.");
-            s.number("X", &poses[i].x, -0.5f, 0.5f, 0.01f, r);
-            s.number("Y", &poses[i].y, -0.5f, 0.5f, 0.01f, r);
-            s.number("Z", &poses[i].z, -0.5f, 0.5f, 0.01f, r);
-            s.number("Rotation X", &poses[i].rx, -180.0f, 180.0f, 5.0f, r);
-            s.number("Rotation Y", &poses[i].ry, -180.0f, 180.0f, 5.0f, r);
-            s.number("Rotation Z", &poses[i].rz, -180.0f, 180.0f, 5.0f, r);
-        }
+        heldMenu(props);
         props.text("Rock models", &rockModels, 120, {}, "Used by Earth, Rinnegan and Lava jutsu.");
         props.text("Log models", &logModels, 120, {}, "Used by Wood jutsu.");
         props.text("Tree models", &treeModels, 120, {}, "Used by Deep Forest.");
         props.text("Ice models", &iceModels, 120, {}, "Used by Flash Freeze.");
-    }
-
-    void tick() override
-    {
-        DWORD t = now();
-        float dt = lastTick ? (float)(t - lastTick) / 1000.0f : 0.0f;
-        if (dt > 0.1f) dt = 0.1f;
-        lastTick = t;
-
-        updateTimers();
-        updateShots(dt);
-        updateHolds();
-        updateBuffs();
-
-        // Picked from the weapon wheel (or the mouse wheel landed on one)?
-        int held = wheelHeld();
-        if (held >= 0)
-            for (int i = 0; i < (int)weapons.size(); ++i)
-                if (weapons[(size_t)i].wheelIndex == held && i != equipped && !IS_PED_IN_ANY_VEHICLE(me(), FALSE)) { equip(i); break; }
-
-        if (equipped >= 0) tickEquipped(dt);
     }
 };
 

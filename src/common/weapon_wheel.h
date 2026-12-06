@@ -13,10 +13,13 @@
 // weapon the player holds meanwhile (Fists in standalone mode) and wheelPutAway() when done.
 #pragma once
 #include "menu.h"
+#include <algorithm>
 
 struct WheelWeapon
 {
-    std::string name, blurb;
+    std::string name, blurb, group;
+    int rank = 0;         // list order behind Fists: lower first, then registration order
+    bool borrow = true;   // may take a handgun in borrow mode
     Hash proxy = 0;
 };
 
@@ -74,20 +77,32 @@ namespace wheel
         return v;
     }
 
+    // Weapon indices in the order they're listed behind Fists.
+    inline std::vector<int> view()
+    {
+        std::vector<int> v;
+        for (size_t i = 0; i < weapons.size(); ++i) v.push_back((int)i);
+        std::stable_sort(v.begin(), v.end(), [](int a, int b) { return weapons[(size_t)a].rank < weapons[(size_t)b].rank; });
+        return v;
+    }
+
     inline void assign()
     {
         std::vector<std::string> p = pool();
-        for (size_t i = 0; i < weapons.size(); ++i)
-            weapons[i].proxy = mode == 1 && i < p.size() ? joaat(p[i].c_str()) : 0;
+        size_t next = 0;
+        for (WheelWeapon& w : weapons)
+            w.proxy = mode == 1 && w.borrow && next < p.size() ? joaat(p[next++].c_str()) : 0;
         nextCheck = 0;
     }
 
-    // Takes away the handguns borrow mode hands out (one per modded weapon).
+    // Takes away the handguns borrow mode hands out (one per borrowing modded weapon).
     inline void removeBorrowed()
     {
         int ped = PLAYER_PED_ID();
         std::vector<std::string> p = pool();
-        for (size_t i = 0; i < weapons.size() && i < p.size(); ++i)
+        size_t borrowers = 0;
+        for (const WheelWeapon& w : weapons) if (w.borrow) ++borrowers;
+        for (size_t i = 0; i < borrowers && i < p.size(); ++i)
         {
             Hash h = joaat(p[i].c_str());
             if (HAS_PED_GOT_WEAPON(ped, h, FALSE)) REMOVE_WEAPON_FROM_PED(ped, h);
@@ -108,10 +123,13 @@ namespace wheel
     }
 }
 
-// Returns the weapon's index. Call from Module::load().
-inline int wheelRegister(const std::string& name, const std::string& blurb)
+// Returns the weapon's index. Call from Module::load(). `group` (e.g. "Ninja Arts") is shown in
+// the list behind Fists, and left/right jumps between groups. `rank` orders modules in that list
+// (modules load alphabetically). `borrow` = false keeps a weapon out of borrow mode (menu only there).
+inline int wheelRegister(const std::string& name, const std::string& blurb, const std::string& group = "",
+                         int rank = 0, bool borrow = true)
 {
-    wheel::weapons.push_back(WheelWeapon{ name, blurb, 0 });
+    wheel::weapons.push_back(WheelWeapon{ name, blurb, group, rank, borrow, 0 });
     wheel::assign();
     return (int)wheel::weapons.size() - 1;
 }
@@ -174,25 +192,48 @@ inline void tickStandalone(int p)
 
     if (open)
     {
-        if (!wasOpen) browse = chosen;
+        std::vector<int> order = view();
+        int n = (int)weapons.size();
+        if (!wasOpen)
+        {
+            browse = -1;
+            for (int i = 0; i < n; ++i) if (order[(size_t)i] == chosen) browse = i;
+        }
         Hash h = HUD_GET_WEAPON_WHEEL_CURRENTLY_HIGHLIGHTED();
         highlightedFists = h == unarmed();
-        int n = (int)weapons.size();
         if (highlightedFists)
         {
-            int step = 0;
-            for (int c : { 14, 16, 241, 175 }) if (IS_CONTROL_JUST_PRESSED(0, c) || IS_DISABLED_CONTROL_JUST_PRESSED(0, c)) step = 1;
-            for (int c : { 15, 17, 242, 174 }) if (IS_CONTROL_JUST_PRESSED(0, c) || IS_DISABLED_CONTROL_JUST_PRESSED(0, c)) step = -1;
-            if (step) browse = ((browse + 1 + step) % (n + 1) + n + 1) % (n + 1) - 1;  // -1 .. n-1
-            DRAW_RECT(0.5f, 0.655f, 0.24f, 0.085f, 0, 0, 0, 200, FALSE);
+            auto pressed = [](int c) { return IS_CONTROL_JUST_PRESSED(0, c) || IS_DISABLED_CONTROL_JUST_PRESSED(0, c); };
+            auto wrap = [n](int b) { return ((b + 1) % (n + 1) + n + 1) % (n + 1) - 1; };  // -1 .. n-1
+            auto groupOf = [&order](int b) { return b < 0 ? std::string("\1fists") : weapons[(size_t)order[(size_t)b]].group; };
+            int step = 0, jump = 0;
+            for (int c : { 14, 16, 241 }) if (pressed(c)) step = 1;
+            for (int c : { 15, 17, 242 }) if (pressed(c)) step = -1;
+            if (pressed(175)) jump = 1;   // right: first weapon of the next group
+            if (pressed(174)) jump = -1;
+            if (step) browse = wrap(browse + step);
+            else if (jump > 0)
+            {
+                std::string g = groupOf(browse);
+                for (int i = 0; i <= n && groupOf(browse) == g; ++i) browse = wrap(browse + 1);
+            }
+            else if (jump < 0)  // left: first weapon of the previous group
+            {
+                std::string g = groupOf(browse);
+                for (int i = 0; i <= n && groupOf(browse) == g; ++i) browse = wrap(browse - 1);
+                g = groupOf(browse);
+                for (int i = 0; i <= n && browse >= 0 && wrap(browse - 1) >= 0 && groupOf(wrap(browse - 1)) == g; ++i) browse = wrap(browse - 1);
+            }
+            DRAW_RECT(0.5f, 0.648f, 0.26f, 0.1f, 0, 0, 0, 200, FALSE);
             if (browse < 0)
             {
                 hudText("< Fists >", 0.5f, 0.617f, 0.55f, 255, 255, 255);
-                hudText("Scroll for modded weapons (" + std::to_string(n) + ")", 0.5f, 0.655f, 0.3f, 230, 230, 230);
+                hudText("Scroll for modded weapons (" + std::to_string(n) + "), left/right jumps groups", 0.5f, 0.655f, 0.3f, 230, 230, 230);
             }
             else
             {
-                const WheelWeapon& w = weapons[(size_t)browse];
+                const WheelWeapon& w = weapons[(size_t)order[(size_t)browse]];
+                if (!w.group.empty()) hudText(w.group + "  (left/right: other groups)", 0.5f, 0.596f, 0.26f, 200, 200, 200);
                 hudText("< " + w.name + " >", 0.5f, 0.617f, 0.55f, 255, 160, 40);
                 hudText(w.blurb, 0.5f, 0.655f, 0.3f, 230, 230, 230);
             }
@@ -204,7 +245,7 @@ inline void tickStandalone(int p)
     else if (wasOpen && highlightedFists)
     {
         // Closed on Fists: that's the pick.
-        chosen = browse;
+        chosen = browse < 0 ? -1 : view()[(size_t)browse];
         chosenAt = GetTickCount();
         SET_CURRENT_PED_WEAPON(p, unarmed(), TRUE);
     }
@@ -272,12 +313,21 @@ inline void wheelBuildMenu(Menu& m)
         wheel::chosen = -1;
         wheel::assign();
     }, "Behind Fists: open the wheel, highlight Fists, scroll. Nothing is replaced.");
-    for (size_t i = 0; i < wheel::weapons.size(); ++i)
+    // The weapons, one submenu per group, in the order they're listed behind Fists.
+    std::vector<std::pair<std::string, Menu*>> groups;
+    for (int idx : wheel::view())
     {
-        const WheelWeapon& w = wheel::weapons[i];
-        int idx = (int)i;
-        m.action(w.name, [idx] { wheelSelect(idx); }, [&w] {
+        const WheelWeapon& w = wheel::weapons[(size_t)idx];
+        Menu* sub = &m;
+        if (!w.group.empty())
+        {
+            sub = nullptr;
+            for (auto& g : groups) if (g.first == w.group) sub = g.second;
+            if (!sub) { sub = &m.submenu(w.group); groups.push_back({ w.group, sub }); }
+        }
+        sub->action(w.name, [idx] { wheelSelect(idx); }, [&w] {
             if (wheel::mode == 0) return std::string("Behind Fists in the weapon wheel. Select to equip.");
+            if (!w.borrow) return std::string("Borrow mode: not in the wheel, equip it from its own menu.");
             return w.proxy ? "Handgun section, in place of the " + wheel::gunName(w.proxy) + ". Select to equip."
                            : std::string("Not in the wheel: add another handgun to Handguns in the .ini.");
         }());

@@ -72,7 +72,7 @@ static void ScriptMain()
         else if (m->category() == Category::Garage) garageExtras.push_back(m);
         else m->buildMenu(g_castRoot.submenu(m->title(), m->description()));
     }
-    wheelBuildMenu(g_castRoot.submenu("Weapon wheel", "Modded weapons in the handgun section of the weapon wheel."));
+    wheelBuildMenu(g_castRoot.submenu("Weapon wheel", "Modded weapons (Ninja Arts, Cursed Techniques) behind Fists in the weapon wheel."));
 
     // Garage: the main list is "which vehicle do you want?"; settings live one level down.
     for (VehicleModule* v : vehicles)
