@@ -158,6 +158,14 @@ inline void HIDE_HUD_COMPONENT_THIS_FRAME(int id) { return invoke<void>(0x6806C5
 inline void REMOVE_WEAPON_FROM_PED(int ped, Hash weaponHash) { return invoke<void>(0x4899CB088EDF59B8ULL, ped, weaponHash); }
 inline void SET_PED_AMMO(int ped, Hash weaponHash, int ammo, BOOL p3) { return invoke<void>(0x14E56BC5B5DB6A19ULL, ped, weaponHash, ammo, p3); }
 inline BOOL IS_CONTROL_PRESSED(int control, int action) { return invoke<BOOL>(0xF3A21BCD95725A4AULL, control, action); }
+inline int GET_PLAYER_RADIO_STATION_INDEX() { return invoke<int>(0xE8AF77C4C06ADC93ULL); }
+inline int GET_NUM_UNLOCKED_RADIO_STATIONS() { return invoke<int>(0xF1620ECB50E01DE7ULL); }
+inline void SET_VEH_RADIO_STATION(int vehicle, const char* radioStation) { return invoke<void>(0x1B9C0099CB942AC6ULL, vehicle, radioStation); }
+inline int GET_VEHICLE_PED_IS_IN(int ped, BOOL includeEntering) { return invoke<int>(0x9A9112A0FE9A4713ULL, ped, includeEntering); }
+inline BOOL IS_CONTROL_JUST_PRESSED(int control, int action) { return invoke<BOOL>(0x580417101DDB492FULL, control, action); }
+inline int GET_TV_CHANNEL() { return invoke<int>(0xFC1E275A90D39995ULL); }
+inline void SET_TV_VOLUME(float volume) { return invoke<void>(0x2982BF73F66E9DDCULL, volume); }
+inline BOOL IS_PLAYER_CONTROL_ON(int player) { return invoke<BOOL>(0x49C32D60007AFA47ULL, player); }
 inline void REQUEST_NAMED_PTFX_ASSET(const char* fxName) { return invoke<void>(0xB80D8756B4668AB6ULL, fxName); }
 inline BOOL HAS_NAMED_PTFX_ASSET_LOADED(const char* fxName) { return invoke<BOOL>(0x8702416E512EC454ULL, fxName); }
 inline void USE_PARTICLE_FX_ASSET(const char* name) { return invoke<void>(0x6C38AF3693A69A91ULL, name); }

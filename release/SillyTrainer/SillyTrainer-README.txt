@@ -32,6 +32,8 @@ WHAT'S IN IT
   Michael: Ogre          Michael becomes an ogre who crashes cutscenes
   Trevor: 8-Bit Voice    his voice lines become 8-bit sound effects
   Ninja Arts             anime ninja powers you equip like weapons (see below)
+  Silly Radio            your own radio stations from folders of mp3 files (see below)
+  Silly TV               your own TV channels from folders of mp4 files (see below)
 
 NINJA ARTS (F7 > Ninja Arts: Shinobi Arsenal)
   Every ninja weapon is already in your inventory: open the weapon wheel (Tab), go to the
@@ -79,6 +81,28 @@ WEAPON WHEEL (F7 > Weapon wheel)
   are left alone. To use other guns, change Handguns under [WeaponWheel] in SillyTrainer.ini,
   or turn "Show in weapon wheel" off (that also removes the borrowed guns). Future modded
   weapons will join the handgun section the same way.
+
+SILLY RADIO (F7 > Silly Radio)
+  Every folder in SillyTrainer\Radio (next to the .asi; created on first run) is a station,
+  named after the folder. Put mp3 files in it (m4a, wma, wav and mp4 work too).
+    SillyTrainer\Radio\Chill FM\song1.mp3, song2.mp3 ...
+  In a car, keep pressing "next radio station" past the last game station (or "previous" past
+  the first) to reach your stations. The song name shows at the bottom. Picking a game station
+  in the radio wheel switches back. You can also pick stations in the menu.
+  Stations shuffle and tune in mid-song like real radio. Each one remembers where it was.
+  It pauses when you get out (turn on "Keep playing on foot" for headphones mode), and during
+  cutscenes and the pause menu. Added files? F7 > Silly Radio > Rescan.
+
+SILLY TV (F7 > Silly TV)
+  Every folder in SillyTrainer\TV is a channel. Put mp4 files in it (m4v, mov and wmv too).
+    SillyTrainer\TV\Cartoons\episode1.mp4 ...
+  Pick a channel in the menu. Full screen: A/D change channel, Backspace or Esc turns it off.
+  Corner mode plays in a small screen in the top right while you keep playing.
+  IMPORTANT: the picture is a window on top of the game, so set the game's Display to
+  Borderless (or Windowed). In exclusive full screen you'll only hear it.
+  Experimental: "Take over safehouse TVs" plays your channels when you sit and watch TV at home.
+  Needs Windows' media features (built into normal Windows 10/11; "N" editions need the free
+  Media Feature Pack). If a video won't play, its format isn't supported: H.264 mp4 is safest.
 
 YOUR OWN STUFF
   Sounds: make a folder SillyTrainer\Trevor\Sounds (or \Kachow\Sounds, \MysteryMachine\Sounds)

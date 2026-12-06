@@ -18,6 +18,8 @@ Pick a vehicle and it spawns with you in the driver's seat. **Vehicle settings**
 | Michael: Ogre | Michael becomes an ogre who crashes cutscenes |
 | Trevor: 8-Bit Voice | Trevor's voice lines are cut off and replaced with 8-bit sound effects |
 | Ninja Arts: Shinobi Arsenal | Anime ninja powers in the **handgun section of the weapon wheel**. There are ninja tools (kunai, shuriken, katana), five elemental scrolls (Fire, Water, Lightning, Wind, Earth) and five Kekkei Genkai rings (Sharingan, Rinnegan, Wood, Ice, Lava), with 5 jutsu each. **Attack** casts, **Reload** picks the next jutsu, the **mouse wheel** picks the next weapon. |
+| Silly Radio: Custom Stations | Your own radio stations: one folder of mp3s per station in `SillyTrainer\Radio`. In a car they come after the last game station when you press "next station". They shuffle, tune in mid-song and show the song name. |
+| Silly TV: Custom Channels | Your own TV channels: one folder of mp4s per channel in `SillyTrainer\TV`. Watch full screen (A/D to change channel) or in a corner while you play. The game needs to be in Borderless or Windowed mode. |
 
 **Weapon wheel:** GTA V can't add brand-new wheel entries without an add-on weapon pack, which means custom models and archive edits, so it wouldn't be drag-and-drop. Instead each modded weapon borrows a handgun you're unlikely to use: Perico Pistol, Navy Revolver and other online-only guns first. While that gun is selected it's hidden, never fires, and the modded weapon takes over. The ordinary Pistol, Combat Pistol, AP Pistol, Pistol .50, Heavy Pistol, Up-n-Atomizer and Stun Gun are never borrowed. The list is `[WeaponWheel] Handguns` in the `.ini`, and **F7 > Weapon wheel** can turn it off.
 

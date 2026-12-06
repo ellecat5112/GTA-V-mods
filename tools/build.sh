@@ -22,7 +22,7 @@ done
 "$WINDRES" "$RC" -O coff -o build/resources.o
 
 "$CXX" -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -shared -static -s \
-  -o release/SillyTrainer/SillyTrainer.asi src/main.cpp src/modules/*.cpp build/resources.o -lwinmm
+  -o release/SillyTrainer/SillyTrainer.asi src/main.cpp src/modules/*.cpp build/resources.o -lwinmm -lole32 -lgdi32
 echo "built release/SillyTrainer/SillyTrainer.asi ($(grep -c RCDATA "$RC") embedded files)"
 
 # The download: just the .asi plus the readme. The .ini is written on first run.
