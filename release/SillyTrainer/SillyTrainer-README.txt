@@ -42,9 +42,9 @@ WHAT'S IN IT
   Online: Criminal Ent.  Simeon's dealership and a drug cartel (see below)
 
 NINJA ARTS (F7 > Ninja Arts: Shinobi Arsenal)
-  Every ninja weapon is already in your inventory: open the weapon wheel (Tab), go to the
-  handgun section and scroll through it. A label shows which ninja weapon you're on. You can
-  also equip them from the menu. It appears in your right hand. While it's out:
+  The ninja weapons live behind Fists in the weapon wheel: hold Tab, highlight Fists, scroll the
+  mouse wheel (or D-pad) through the list and let go of Tab. You can also equip them from the
+  menu. It appears in your right hand. While it's out:
     Attack (left mouse / RT)       cast the current jutsu
     Reload (R / B)                 next jutsu
     Mouse wheel (weapon next/prev) next ninja weapon
@@ -73,9 +73,12 @@ NINJA ARTS (F7 > Ninja Arts: Shinobi Arsenal)
 
 WEAPON WHEEL (F7 > Weapon wheel)
   GTA V can't add brand-new weapons to the wheel without an add-on weapon pack (custom models
-  and editing the game's files with OpenIV, so not drag and drop). Instead each modded weapon
-  borrows a handgun you probably never use. While the borrowed gun is selected it's hidden,
-  never fires, and the ninja weapon takes over:
+  and editing the game's files with OpenIV, so not drag and drop). So modded weapons are
+  standalone: they sit behind the Fists slot and don't replace or touch any of your weapons.
+    Hold Tab (weapon wheel), highlight Fists, then scroll: Fists, Kunai, Shuriken, Katana, the
+    scrolls and the rings. Let go of Tab to equip. Picking any real weapon puts it away.
+  Prefer the old way? "Where they go" = Borrow handguns puts each one in the handgun section
+  in place of a handgun you probably never use (hidden and unable to fire while selected):
     Kunai = Perico Pistol            Earth Scroll = Marksman Pistol
     Shuriken = Navy Revolver         Sharingan Ring = Double-Action Revolver
     Katana = Ceramic Pistol          Rinnegan Ring = Flare Gun
@@ -83,10 +86,10 @@ WEAPON WHEEL (F7 > Weapon wheel)
     Water Scroll = SNS Pistol Mk II  Ice Ring = Vintage Pistol
     Lightning Scroll = Pistol Mk II  Lava Ring = Heavy Revolver
     Wind Scroll = Heavy Revolver Mk II
-  Your Pistol, Combat Pistol, AP Pistol, Pistol .50, Heavy Pistol, Up-n-Atomizer and Stun Gun
-  are left alone. To use other guns, change Handguns under [WeaponWheel] in SillyTrainer.ini,
-  or turn "Show in weapon wheel" off (that also removes the borrowed guns). Future modded
-  weapons will join the handgun section the same way.
+  (Change the list with Handguns under [WeaponWheel] in SillyTrainer.ini.) Switching back to
+  standalone takes those handguns away again. If an older version left them in your inventory,
+  "Remove borrowed handguns" takes them out, or just keep them: they work as normal guns now.
+  Future modded weapons will join the list behind Fists the same way.
 
 SILLY RADIO (F7 > Silly Radio)
   Every folder in SillyTrainer\Radio (next to the .asi; created on first run) is a station,

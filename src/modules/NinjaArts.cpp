@@ -976,11 +976,8 @@ class NinjaArts : public Module
         bool first = equipped < 0;
         equipped = index;
         Hash proxy = wheelProxy(weapons[(size_t)index].wheelIndex);
-        if (GET_SELECTED_PED_WEAPON(p) != (proxy ? proxy : joaat("WEAPON_UNARMED")))
-        {
-            SET_CURRENT_PED_WEAPON(p, proxy ? proxy : joaat("WEAPON_UNARMED"), TRUE);
-            equipGraceUntil = now() + 1000;  // the switch can take a moment to show up
-        }
+        if (GET_SELECTED_PED_WEAPON(p) != (proxy ? proxy : joaat("WEAPON_UNARMED"))) equipGraceUntil = now() + 1000;  // the switch can take a moment
+        wheelSelect(weapons[(size_t)index].wheelIndex);
         preload();
         attachHandProp(p);
         Weapon& w = weapons[index];
@@ -993,6 +990,7 @@ class NinjaArts : public Module
     void unequip(const char* why = nullptr)
     {
         if (equipped < 0) return;
+        wheelPutAway(weapons[(size_t)equipped].wheelIndex);
         equipped = -1;
         dropHandProp();
         if (why) notify(why);
@@ -1238,12 +1236,14 @@ class NinjaArts : public Module
         DRAW_RECT(x - bw + bw * frac / 2, by, bw * frac, bh, 60, 140, 255, 230, FALSE);
     }
 
+    static bool gameWheelOpen() { return IS_CONTROL_PRESSED(0, 37) || IS_DISABLED_CONTROL_PRESSED(0, 37); }
+
     void disableControls()
     {
         for (int c : { CTRL_ATTACK, CTRL_ATTACK2, CTRL_RELOAD, CTRL_MELEE_LIGHT, CTRL_MELEE_HEAVY, CTRL_MELEE_ALT,
                        CTRL_MELEE_BLOCK, CTRL_MELEE_ATTACK1, CTRL_MELEE_ATTACK2 })
             DISABLE_CONTROL_ACTION(0, c, TRUE);
-        if (wheelSwitch)
+        if (wheelSwitch && !gameWheelOpen())  // the open weapon wheel needs its scrolling
             for (int c : { CTRL_WHEEL_NEXT, CTRL_WHEEL_PREV, CTRL_SELECT_NEXT, CTRL_SELECT_PREV, CTRL_PREV_WEAPON, CTRL_NEXT_WEAPON })
                 DISABLE_CONTROL_ACTION(0, c, TRUE);
     }
@@ -1267,7 +1267,7 @@ class NinjaArts : public Module
 
         disableControls();
         if (showHud) drawHud();
-        if (g_menusOpen > 0 || IS_PAUSE_MENU_ACTIVE()) return;
+        if (g_menusOpen > 0 || IS_PAUSE_MENU_ACTIVE() || gameWheelOpen()) return;
 
         if (IS_DISABLED_CONTROL_JUST_PRESSED(0, CTRL_ATTACK)) cast();
         if (IS_DISABLED_CONTROL_JUST_PRESSED(0, CTRL_RELOAD)) nextJutsu();
